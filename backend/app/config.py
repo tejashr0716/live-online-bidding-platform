@@ -53,6 +53,18 @@ class Settings(BaseSettings):
     TELEMETRY_SAMPLE_RATE_MS: int = 1000
     MAX_WS_CLIENTS_PER_NODE: int = 5000
 
+    # MongoDB Audit Store
+    MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+    MONGODB_DB: str = os.getenv("MONGODB_DB", "auction_audit")
+
+    # Elasticsearch Search & Telemetry
+    ELASTICSEARCH_URL: str = os.getenv("ELASTICSEARCH_URL", "http://localhost:9200")
+    ES_AUCTIONS_INDEX: str = os.getenv("ES_AUCTIONS_INDEX", "auctions_v1")
+    ES_TELEMETRY_INDEX: str = os.getenv("ES_TELEMETRY_INDEX", "bid_telemetry_v1")
+
+    # 3rd-Party Escrow Webhook Signing Secret
+    WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "whsec_dev_auction_escrow_2026")
+
     model_config = {
         "env_file": ".env",
         "extra": "allow"

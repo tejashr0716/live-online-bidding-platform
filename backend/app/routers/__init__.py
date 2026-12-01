@@ -4,6 +4,7 @@ from .bids import router as bids_router
 from .escrow import router as escrow_router
 from .telemetry import router as telemetry_router
 from .websocket import router as ws_router
+from .integrations import router as integrations_router
 
 __all__ = [
     "auth_router",
@@ -12,4 +13,5 @@ __all__ = [
     "escrow_router",
     "telemetry_router",
     "ws_router",
+    "integrations_router",
 ]

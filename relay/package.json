@@ -1,0 +1,13 @@
+{
+  "name": "auction-webhook-relay",
+  "version": "1.0.0",
+  "description": "Node.js outbound HMAC-SHA256 webhook relay & Redis Pub/Sub event subscriber for Live Online Bidding Platform",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/relay.test.js"
+  },
+  "dependencies": {
+    "redis": "^4.7.0"
+  }
+}

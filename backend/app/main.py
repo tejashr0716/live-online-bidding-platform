@@ -10,6 +10,8 @@ from app.services.redis_client import redis_service
 from app.services.database import db_service
 from app.services.lua_engine import lua_engine
 from app.services.websocket_manager import ws_manager
+from app.services.mongo_audit import mongo_audit_service
+from app.services.elasticsearch_service import es_service
 from app.routers import (
     auth_router,
     auctions_router,
@@ -17,6 +19,7 @@ from app.routers import (
     escrow_router,
     telemetry_router,
     ws_router,
+    integrations_router,
 )
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +34,8 @@ async def lifespan(app: FastAPI):
     # Startup sequence
     await redis_service.connect()
     await db_service.connect()
+    await mongo_audit_service.connect()
+    await es_service.connect()
     await lua_engine.register_scripts()
     await ws_manager.start_heartbeat_loop()
     print("=" * 70)
@@ -41,6 +46,8 @@ async def lifespan(app: FastAPI):
     yield
     # Shutdown sequence
     await ws_manager.stop_heartbeat_loop()
+    await es_service.close()
+    await mongo_audit_service.close()
     await redis_service.close()
     await db_service.close()
     print("🛑 Auction Engine shutdown cleanly.")
@@ -68,6 +75,7 @@ app.include_router(bids_router)
 app.include_router(escrow_router)
 app.include_router(telemetry_router)
 app.include_router(ws_router)
+app.include_router(integrations_router)
 
 @app.get("/health")
 async def health_check():

@@ -1,0 +1,38 @@
+name: CI & Cloud Readiness Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run FastAPI & Integration Tests
+        run: pytest -q backend/tests/test_integrations.py backend/tests/test_api_endpoints.py backend/tests/test_gated_escrow.py
+
+  relay-nodejs-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Node.js Webhook Relay Tests
+        working-directory: relay
+        run: npm test
+
+  k8s-manifest-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Kubernetes manifests exist
+        run: ls -la k8s/api-deployment.yaml k8s/relay-deployment.yaml k8s/services.yaml k8s/hpa.yaml

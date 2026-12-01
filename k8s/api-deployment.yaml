@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auction-api
+  labels:
+    app: auction-api
+    cloud-target: aws-eks-azure-aks
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auction-api
+  template:
+    metadata:
+      labels:
+        app: auction-api
+    spec:
+      containers:
+        - name: auction-api
+          image: ghcr.io/tejashr0716/live-online-bidding-platform-api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: PORT
+              value: "8000"
+            - name: REDIS_HOST
+              value: "auction-redis"
+            - name: POSTGRES_HOST
+              value: "auction-postgres"
+            - name: MONGODB_URI
+              value: "mongodb://auction-mongodb:27017"
+            - name: ELASTICSEARCH_URL
+              value: "http://auction-elasticsearch:9200"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"

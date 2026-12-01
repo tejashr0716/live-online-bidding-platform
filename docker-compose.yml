@@ -80,6 +80,39 @@ services:
       redis:
         condition: service_healthy
 
+  mongodb:
+    image: mongo:7
+    container_name: auction_engine_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: auction_engine_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+
+  relay:
+    build:
+      context: ./relay
+      dockerfile: Dockerfile
+    container_name: auction_engine_nodejs_relay
+    restart: unless-stopped
+    environment:
+      RELAY_PORT: 8090
+    ports:
+      - "8090:8090"
+    depends_on:
+      - redis
+
 volumes:
   pgdata:
   redisdata:
+  mongodata:

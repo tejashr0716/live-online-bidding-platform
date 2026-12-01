@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auction-webhook-relay
+  labels:
+    app: auction-webhook-relay
+    runtime: nodejs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auction-webhook-relay
+  template:
+    metadata:
+      labels:
+        app: auction-webhook-relay
+    spec:
+      containers:
+        - name: relay
+          image: ghcr.io/tejashr0716/live-online-bidding-platform-relay:latest
+          ports:
+            - containerPort: 8090
+          env:
+            - name: RELAY_PORT
+              value: "8090"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8090
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
