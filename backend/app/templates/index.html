@@ -1059,6 +1059,7 @@
       <div class="hero-title">
         <span class="live-dot"></span>
         <h2>LIVE AUCTIONS</h2>
+        <span id="telemetry-clients-count" style="font-size:12px;font-weight:600;color:var(--green);background:#ecfdf5;padding:3px 10px;border-radius:12px;margin-left:8px;">0 Clients Connected (Process)</span>
       </div>
       <div class="hero-sub">Real-time bidding powered by Redis WebSockets &amp; Lua atomic validation</div>
     </div>
@@ -1148,7 +1149,7 @@
         <span class="live-badge">LIVE</span>
       </div>
       <div id="live-feed">
-        <div class="feed-entry" style="color:var(--muted);font-size:12px;">Connecting to live feed…</div>
+        <div class="feed-entry" data-placeholder="true" style="color:var(--muted);font-size:12px;">Connecting to live feed…</div>
       </div>
     </div>
 
@@ -1585,6 +1586,20 @@ function showGrid() {
 const CONDITIONS = ['New', 'Pre-Owned', 'Refurbished', 'Like New'];
 const VIEWS = [42, 128, 67, 215, 89, 173, 311, 56, 94, 240];
 
+function getCategoryFallbackImg(category, title) {
+  const cat = (category || '').toLowerCase();
+  let icon = '🔨';
+  let bg = '#eef2ff';
+  let fg = '#3665f3';
+  if (cat.includes('watch')) { icon = '⌚'; bg = '#f5f0e6'; fg = '#7c5c2e'; }
+  else if (cat.includes('vehicle') || cat.includes('car') || (title || '').toLowerCase().includes('ferrari') || (title || '').toLowerCase().includes('shelby')) { icon = '🏎️'; bg = '#fef2f2'; fg = '#b91c1c'; }
+  else if (cat.includes('carbon') || cat.includes('esg') || (title || '').toLowerCase().includes('carbon')) { icon = '🌿'; bg = '#ecfdf5'; fg = '#047857'; }
+  else if (cat.includes('electronic') || cat.includes('hardware') || cat.includes('camera')) { icon = '📷'; bg = '#eff6ff'; fg = '#1d4ed8'; }
+  const label = (category || 'Auction Lot').replace(/[<>&"]/g, '').slice(0, 22);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="${bg}"/><text x="150" y="142" font-size="68" text-anchor="middle">${icon}</text><text x="150" y="196" font-family="sans-serif" font-size="16" font-weight="700" fill="${fg}" text-anchor="middle">${label}</text></svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
 function buildCard(a) {
   const card = document.createElement('div');
   card.className = 'auction-card';
@@ -1594,14 +1609,14 @@ function buildCard(a) {
   const views = VIEWS[Math.abs(hashStr(a.id + 'v')) % VIEWS.length];
   const watching = Math.floor(views / 3);
   const isFastEnding = a.remaining_seconds > 0 && a.remaining_seconds < 7200;
-  const seed = encodeURIComponent(a.id || a.title || 'item');
-  const imgSrc = a.image_url || `https://picsum.photos/seed/${seed}/300/300`;
+  const fallbackImg = getCategoryFallbackImg(a.category, a.title);
+  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos')) ? a.image_url : fallbackImg;
   const price = a.current_price || a.starting_price || 0;
   const isWatched = watchlist.has(String(a.id));
 
   card.innerHTML = `
     <div class="card-img-wrap">
-      <img src="${imgSrc}" alt="${esc(a.title)}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${seed}x/300/300'">
+      <img src="${imgSrc}" alt="${esc(a.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
       <div class="card-condition">${condition}</div>
       ${isFastEnding ? '<div class="card-fast-ending">FAST ENDING</div>' : ''}
       <button class="card-watchlist ${isWatched ? 'active' : ''}" data-id="${a.id}" onclick="toggleWatchlist(event, '${a.id}', this)" title="${isWatched ? 'Remove from watchlist' : 'Add to watchlist'}">
@@ -1687,8 +1702,8 @@ function openDetail(id) {
   currentDetailId = a.id;
 
   const price = a.current_price || a.starting_price || 0;
-  const seed = encodeURIComponent(a.id || a.title || 'item');
-  const imgSrc = a.image_url || `https://picsum.photos/seed/${seed}/600/600`;
+  const fallbackImg = getCategoryFallbackImg(a.category, a.title);
+  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos')) ? a.image_url : fallbackImg;
   const condition = CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
   const views = VIEWS[Math.abs(hashStr(a.id + 'v')) % VIEWS.length];
   const watching = Math.floor(views / 3);
@@ -1719,9 +1734,9 @@ function openDetail(id) {
   for (let i = 0; i < 4; i++) {
     const th = document.createElement('img');
     th.className = 'thumb' + (i === 0 ? ' active' : '');
-    th.src = `https://picsum.photos/seed/${seed}${i}/120/120`;
+    th.src = imgSrc;
     th.onclick = () => {
-      document.getElementById('detail-main-img').src = `https://picsum.photos/seed/${seed}${i}/600/600`;
+      document.getElementById('detail-main-img').src = imgSrc;
       thumbRow.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
       th.classList.add('active');
     };
@@ -1895,16 +1910,36 @@ function connectGlobalFeed() {
 
 const feedConnected = new Set();
 
+function updateActiveClientsCount(count) {
+  const el = document.getElementById('telemetry-clients-count');
+  if (!el) return;
+  if (count === null || count === undefined) {
+    el.textContent = 'Disconnected (0 Clients)';
+    return;
+  }
+  const n = Number(count);
+  el.textContent = n === 1 ? '1 Client Connected (Process)' : `${n} Clients Connected (Process)`;
+}
+
 function connectAuctionFeedWS(auctionId) {
   if (feedConnected.has(auctionId)) return;
   feedConnected.add(auctionId);
   try {
-    const ws = new WebSocket(`ws://localhost:8000/ws/auctions/${auctionId}`);
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsHost = window.location.host || 'localhost:8000';
+    const ws = new WebSocket(`${wsProto}//${wsHost}/ws/auctions/${auctionId}`);
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
         const event = msg.event || msg.type || '';
-        if (event === 'BID_ACCEPTED' || event === 'BID_UPDATE' || msg.bid_amount) {
+        if (typeof msg.active_ws_connections === 'number') {
+          updateActiveClientsCount(msg.active_ws_connections);
+        }
+        if (event === 'ROOM_HANDSHAKE') {
+          const auc = allAuctions.find(a => String(a.id) === String(auctionId));
+          const title = auc ? auc.title.substring(0, 26) : auctionId;
+          addFeedEntry(`Live stream connected: ${title}`, 'info');
+        } else if (event === 'BID_ACCEPTED' || event === 'BID_UPDATE' || msg.bid_amount) {
           const bidder = msg.bidder_name || msg.bidder_id || 'Bidder';
           const amount = msg.bid_amount || msg.new_price || 0;
           const auc = allAuctions.find(a => String(a.id) === String(auctionId));

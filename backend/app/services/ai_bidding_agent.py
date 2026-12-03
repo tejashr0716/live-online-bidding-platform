@@ -122,6 +122,7 @@ class AIBiddingConciergeAgent:
         session_id: str = "default",
         budget: Optional[float] = None,
         requirement: Optional[str] = None,
+        catalog_docs: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         state = self._sessions.setdefault(
@@ -164,8 +165,8 @@ class AIBiddingConciergeAgent:
             )
             return self._build_response(session_id, state, reply, [], t0, needs_input="requirement")
 
-        # Step 2: RAG retrieval over live auction catalog
-        docs = list(es_service._memory_auctions.values())
+        # Step 2: RAG retrieval over live auction catalog (or fallback index)
+        docs = catalog_docs if catalog_docs else list(es_service._memory_auctions.values())
         scored = self._compute_tfidf_similarity(state["requirement"], docs)
 
         recommendations: List[Dict[str, Any]] = []

@@ -64,3 +64,30 @@ async def test_ai_agent_chat_http_endpoint():
         data = resp.json()
         assert data["needs_input"] is None
         assert any("Leica" in rec["title"] for rec in data["recommendations"])
+
+
+def test_agent_scores_live_catalog_docs_with_positive_rag():
+    live_docs = [
+        {
+            "auction_id": "auc_patek_1955",
+            "title": "1955 Patek Philippe Ref. 2499 Perpetual Calendar",
+            "category": "Watches",
+            "current_bid": 250000.0,
+            "tags": ["luxury", "watch", "chronograph", "patek", "philippe"],
+        },
+        {
+            "auction_id": "auc_shelby_gt500",
+            "title": "1967 Ford Mustang Shelby GT500",
+            "category": "Vehicles",
+            "current_bid": 145000.0,
+            "tags": ["classic", "car", "vehicles", "ford"],
+        },
+    ]
+    res = ai_bidding_agent.chat(
+        "I want a Patek Philippe watch under 300000",
+        session_id="test-live-patek",
+        catalog_docs=live_docs,
+    )
+    assert res["recommendations"][0]["auction_id"] == "auc_patek_1955"
+    assert res["recommendations"][0]["rag_relevance_score"] > 0.1
+    assert res["recommendations"][0]["within_budget"] is True
