@@ -1123,6 +1123,24 @@
   <!-- Sidebar -->
   <div class="side-col">
 
+    <!-- AI Bid Concierge (RAG + Agent) -->
+    <div class="sidebar-card" id="ai-concierge-card">
+      <div class="sidebar-title">
+        AI Bid Concierge
+        <span class="live-badge" style="background:var(--blue);color:#fff;">RAG AGENT</span>
+      </div>
+      <div id="ai-chat-log" style="max-height:185px;overflow-y:auto;font-size:12.5px;line-height:1.45;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="background:#f3f6fb;padding:8px 10px;border-radius:8px;border-left:3px solid var(--blue);">
+          Hi! Tell me your <b>budget</b> and <b>what item you're looking for</b>, and I'll recommend where to bid.
+        </div>
+      </div>
+      <form onsubmit="askAiConcierge(event)" style="display:flex;gap:6px;">
+        <input type="text" id="ai-chat-input" placeholder="e.g. Watch under 25000" required
+               style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;font-family:inherit;">
+        <button type="submit" style="background:var(--blue);color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:12.5px;font-weight:600;cursor:pointer;">Ask</button>
+      </form>
+    </div>
+
     <!-- Live Bid Feed -->
     <div class="sidebar-card">
       <div class="sidebar-title">
@@ -1997,6 +2015,39 @@ function hashStr(str) {
     hash |= 0;
   }
   return hash;
+}
+
+const aiSessionId = 'web-' + Math.random().toString(36).slice(2, 10);
+async function askAiConcierge(e) {
+  e.preventDefault();
+  const input = document.getElementById('ai-chat-input');
+  const log = document.getElementById('ai-chat-log');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  log.innerHTML += `<div style="align-self:flex-end;background:#e8f0fe;padding:7px 10px;border-radius:8px;max-width:90%;">${esc(msg)}</div>`;
+  log.scrollTop = log.scrollHeight;
+
+  try {
+    const res = await fetch('/api/v1/ai/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, session_id: aiSessionId })
+    });
+    const data = await res.json();
+    let html = `<div style="background:#f3f6fb;padding:8px 10px;border-radius:8px;border-left:3px solid var(--blue);">${esc(data.reply)}`;
+    if (data.recommendations && data.recommendations.length > 0) {
+      const top = data.recommendations[0];
+      html += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #dde4ef;font-size:11.5px;color:#333;">` +
+              `<b>Top Match:</b> ${esc(top.title)} · Next Bid: <b>₹${fmtNum(top.suggested_next_bid)}</b> (RAG ${top.rag_relevance_score})</div>`;
+    }
+    html += `</div>`;
+    log.innerHTML += html;
+  } catch (err) {
+    log.innerHTML += `<div style="color:var(--urgency);font-size:12px;">AI Concierge unavailable right now.</div>`;
+  }
+  log.scrollTop = log.scrollHeight;
 }
 </script>
 </body>
