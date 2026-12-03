@@ -187,7 +187,7 @@ INSERT INTO auctions (
     NOW() + INTERVAL '40 minutes',
     15,
     30,
-    'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1200&q=80'
+    'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=1200&q=80'
 ),
 (
     'auc_ferrari_f40_lm',

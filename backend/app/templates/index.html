@@ -1610,7 +1610,7 @@ function buildCard(a) {
   const watching = Math.floor(views / 3);
   const isFastEnding = a.remaining_seconds > 0 && a.remaining_seconds < 7200;
   const fallbackImg = getCategoryFallbackImg(a.category, a.title);
-  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos')) ? a.image_url : fallbackImg;
+  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos') && !a.image_url.includes('1522335789203-aabd1fc54bc9')) ? a.image_url : fallbackImg;
   const price = a.current_price || a.starting_price || 0;
   const isWatched = watchlist.has(String(a.id));
 
@@ -1703,7 +1703,7 @@ function openDetail(id) {
 
   const price = a.current_price || a.starting_price || 0;
   const fallbackImg = getCategoryFallbackImg(a.category, a.title);
-  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos')) ? a.image_url : fallbackImg;
+  const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos') && !a.image_url.includes('1522335789203-aabd1fc54bc9')) ? a.image_url : fallbackImg;
   const condition = CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
   const views = VIEWS[Math.abs(hashStr(a.id + 'v')) % VIEWS.length];
   const watching = Math.floor(views / 3);
@@ -2071,7 +2071,8 @@ async function askAiConcierge(e) {
       body: JSON.stringify({ message: msg, session_id: aiSessionId })
     });
     const data = await res.json();
-    let html = `<div style="background:#f3f6fb;padding:8px 10px;border-radius:8px;border-left:3px solid var(--blue);">${esc(data.reply)}`;
+    const formattedReply = esc(data.reply).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    let html = `<div style="background:#f3f6fb;padding:8px 10px;border-radius:8px;border-left:3px solid var(--blue);">${formattedReply}`;
     if (data.recommendations && data.recommendations.length > 0) {
       const top = data.recommendations[0];
       html += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #dde4ef;font-size:11.5px;color:#333;">` +
