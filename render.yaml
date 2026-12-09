@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: live-online-bidding-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: DEMO_MODE
+        value: "true"
+      - key: REDIS_HOST
+        fromService:
+          type: redis
+          name: auction-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: redis
+          name: auction-redis
+          property: port
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: auction-postgres
+          property: host
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: auction-postgres
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: auction-postgres
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: auction-postgres
+          property: password
+
+  - type: web
+    name: live-online-bidding-relay
+    runtime: docker
+    dockerfilePath: ./relay/Dockerfile
+    dockerContext: ./relay
+    healthCheckPath: /health
+    envVars:
+      - key: RELAY_PORT
+        value: 8090
+
+  - type: redis
+    name: auction-redis
+    ipAllowList: []
+
+databases:
+  - name: auction-postgres
+    databaseName: auction_db
+    user: postgres

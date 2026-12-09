@@ -91,3 +91,95 @@ def test_agent_scores_live_catalog_docs_with_positive_rag():
     assert res["recommendations"][0]["auction_id"] == "auc_patek_1955"
     assert res["recommendations"][0]["rag_relevance_score"] > 0.1
     assert res["recommendations"][0]["within_budget"] is True
+
+
+@pytest.mark.asyncio
+async def test_ai_agent_openai_llm_synthesis_and_fallback(monkeypatch):
+    import httpx
+    import json
+
+    sid = "test-llm-openai"
+    ai_bidding_agent._sessions.pop(sid, None)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    captured = {}
+
+    def mock_openai_ok(request: httpx.Request) -> httpx.Response:
+        captured["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": "Recommend bidding 19,425 on Vintage Rolex Cosmograph Daytona 1998."}}
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(mock_openai_ok)) as mock_client:
+        res = await ai_bidding_agent.chat_async(
+            "I want a Rolex watch under 25000",
+            session_id=sid,
+            http_client=mock_client,
+        )
+
+    assert res["engine"] == "openai_llm_rag"
+    assert "Rolex" in res["reply"]
+    assert res["history_turns"] == 2
+    assert "Retrieved Auction Lots" in captured["body"]["messages"][0]["content"]
+
+    # Verify graceful fallback on upstream 503
+    def mock_openai_fail(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "upstream unavailable"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(mock_openai_fail)) as fail_client:
+        fallback = await ai_bidding_agent.chat_async(
+            "Rolex watch under 25000",
+            session_id=sid,
+            http_client=fail_client,
+        )
+
+    assert fallback["engine"] == "grounded_rag_agent_fallback"
+    assert "Rolex" in fallback["reply"]
+
+
+@pytest.mark.asyncio
+async def test_ai_agent_gemini_llm_synthesis(monkeypatch):
+    import httpx
+
+    sid = "test-llm-gemini"
+    ai_bidding_agent._sessions.pop(sid, None)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-test-key")
+
+    def mock_gemini_ok(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"parts": [{"text": "Top pick: Leica M6 Titanium Rangefinder Camera at 4,410."}]}}
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(mock_gemini_ok)) as mock_client:
+        res = await ai_bidding_agent.chat_async(
+            "Looking for a Leica camera under 6000",
+            session_id=sid,
+            http_client=mock_client,
+        )
+
+    assert res["engine"] == "gemini_llm_rag"
+    assert "Leica" in res["reply"]
+
+
+def test_render_deployment_blueprint_exists():
+    import os
+    render_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "render.yaml"))
+    assert os.path.exists(render_path)
+    with open(render_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    assert "live-online-bidding-api" in text
+    assert "live-online-bidding-relay" in text
+    assert "auction-postgres" in text
+    assert "auction-redis" in text

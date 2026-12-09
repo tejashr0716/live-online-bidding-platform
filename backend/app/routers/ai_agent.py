@@ -53,7 +53,7 @@ async def chat_with_bidding_agent(req: AgentChatRequest) -> Dict[str, Any]:
     if not req.message.strip() and req.budget is None and not req.requirement:
         raise HTTPException(status_code=400, detail="Message, budget, or requirement is required.")
     catalog_docs = await _load_live_catalog_docs()
-    return ai_bidding_agent.chat(
+    return await ai_bidding_agent.chat_async(
         message=req.message,
         session_id=req.session_id,
         budget=req.budget,

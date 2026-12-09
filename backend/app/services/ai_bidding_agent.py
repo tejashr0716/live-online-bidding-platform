@@ -12,6 +12,8 @@ import time
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
+import httpx
+
 from app.services.elasticsearch_service import es_service
 
 
@@ -194,6 +196,117 @@ class AIBiddingConciergeAgent:
             )
 
         return self._build_response(session_id, state, reply, recommendations, t0, needs_input=None)
+
+    async def _synthesize_with_llm(
+        self,
+        state: Dict[str, Any],
+        recommendations: List[Dict[str, Any]],
+        fallback_reply: str,
+        http_client: Optional[httpx.AsyncClient] = None,
+    ) -> Tuple[str, str]:
+        """
+        Calls OpenAI or Gemini chat completions with grounded RAG auction context.
+        Falls back cleanly to deterministic grounded synthesis if no key is set or API fails.
+        """
+        openai_key = os.getenv("OPENAI_API_KEY")
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        if not openai_key and not gemini_key:
+            return fallback_reply, "grounded_rag_agent"
+
+        context_lines = [
+            f"- {r['title']} (id={r['auction_id']}, current_bid={r['current_bid']}, "
+            f"next_bid={r['suggested_next_bid']}, within_budget={r['within_budget']}, rag={r['rag_relevance_score']})"
+            for r in recommendations
+        ]
+        system_prompt = (
+            "You are an AI Bidding Concierge. Recommend auction lots strictly from the retrieved context below. "
+            "Never invent prices, auction IDs, or lots outside the context. Keep your reply concise (2-3 sentences).\n"
+            f"Buyer budget: {state['budget']}\n"
+            f"Buyer requirement: {state['requirement']}\n"
+            "Retrieved Auction Lots:\n" + "\n".join(context_lines)
+        )
+
+        owns_client = http_client is None
+        client = http_client or httpx.AsyncClient(timeout=8.0)
+        try:
+            if openai_key:
+                resp = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {openai_key}"},
+                    json={
+                        "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            *state["history"][-6:],
+                        ],
+                        "temperature": 0.2,
+                    },
+                )
+                resp.raise_for_status()
+                text = resp.json()["choices"][0]["message"]["content"].strip()
+                if text:
+                    return text, "openai_llm_rag"
+
+            if gemini_key:
+                model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    params={"key": gemini_key},
+                    json={
+                        "contents": [{"role": "user", "parts": [{"text": system_prompt}]}],
+                        "generationConfig": {"temperature": 0.2},
+                    },
+                )
+                resp.raise_for_status()
+                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if text:
+                    return text, "gemini_llm_rag"
+        except Exception:
+            return fallback_reply, "grounded_rag_agent_fallback"
+        finally:
+            if owns_client:
+                await client.aclose()
+
+        return fallback_reply, "grounded_rag_agent"
+
+    async def chat_async(
+        self,
+        message: str,
+        session_id: str = "default",
+        budget: Optional[float] = None,
+        requirement: Optional[str] = None,
+        catalog_docs: Optional[List[Dict[str, Any]]] = None,
+        http_client: Optional[httpx.AsyncClient] = None,
+    ) -> Dict[str, Any]:
+        """Async RAG + LLM-powered conversational concierge entrypoint."""
+        t0 = time.perf_counter()
+        result = self.chat(
+            message=message,
+            session_id=session_id,
+            budget=budget,
+            requirement=requirement,
+            catalog_docs=catalog_docs,
+        )
+        state = self._sessions[session_id]
+        if message.strip():
+            state["history"].append({"role": "user", "content": message.strip()})
+
+        engine = result["engine"]
+        if result["needs_input"] is None and result["recommendations"]:
+            reply_text, engine = await self._synthesize_with_llm(
+                state=state,
+                recommendations=result["recommendations"],
+                fallback_reply=result["reply"],
+                http_client=http_client,
+            )
+            result["reply"] = reply_text
+            result["engine"] = engine
+
+        state["history"].append({"role": "assistant", "content": result["reply"]})
+        state["history"] = state["history"][-10:]
+        result["history_turns"] = len(state["history"])
+        result["retrieval_latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+        return result
 
     def _build_response(
         self,
