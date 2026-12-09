@@ -2,14 +2,29 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
 import time
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import bcrypt
-from fastapi import Request, HTTPException, Security
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import Request, HTTPException, Depends
+from fastapi.security import HTTPBearer
 from app.config import settings
 
 security = HTTPBearer(auto_error=False)
+DEFAULT_USER_SCOPES: List[str] = ["auctions:read", "bids:write", "escrow:settle"]
+
+# Registered OAuth 2.0 confidential clients (for client_credentials & authorization_code flows)
+OAUTH_CLIENTS: Dict[str, Dict[str, Any]] = {
+    "auction-web-client": {
+        "client_secret": settings.OAUTH_CLIENT_SECRET if hasattr(settings, "OAUTH_CLIENT_SECRET") else "oauth_secret_auction_2026",
+        "allowed_scopes": ["auctions:read", "bids:write", "escrow:settle"],
+    },
+    "auction-readonly-client": {
+        "client_secret": "readonly_secret_2026",
+        "allowed_scopes": ["auctions:read"],
+    },
+}
+_OAUTH_AUTH_CODES: Dict[str, Dict[str, Any]] = {}
 
 def hash_password(plain_password: str) -> str:
     """
@@ -36,17 +51,20 @@ def create_access_token(
     username: str,
     tier: str = "GOLD",
     expires_in_seconds: int = 86400,
-    is_admin: bool = False
+    is_admin: bool = False,
+    scopes: Optional[List[str]] = None,
 ) -> str:
     """
-    Creates an HMAC-SHA256 signed bearer token containing verified identity claims.
+    Creates an HMAC-SHA256 signed bearer token containing verified identity and OAuth2 scope claims.
     """
     settings.validate_security_configuration()
+    resolved_scopes = scopes if scopes is not None else list(DEFAULT_USER_SCOPES)
     payload = {
         "sub": str(user_id),
         "username": username,
         "tier": tier,
         "is_admin": is_admin,
+        "scopes": resolved_scopes,
         "iat": int(time.time()),
         "exp": int(time.time()) + expires_in_seconds
     }
@@ -115,7 +133,125 @@ async def get_current_authenticated_user(request: Request) -> Dict[str, Any]:
         "user_id": claims["sub"],
         "username": claims.get("username", "AuthenticatedBidder"),
         "tier": claims.get("tier", "GOLD"),
-        "is_admin": claims.get("is_admin", False)
+        "is_admin": claims.get("is_admin", False),
+        "scopes": claims.get("scopes", list(DEFAULT_USER_SCOPES)),
+    }
+
+
+def require_scopes(required_scopes: List[str]):
+    """FastAPI dependency factory enforcing OAuth 2.0 scope authorization."""
+    async def _scope_dependency(
+        user: Dict[str, Any] = Depends(get_current_authenticated_user),
+    ) -> Dict[str, Any]:
+        token_scopes = set(user.get("scopes") or [])
+        missing = [s for s in required_scopes if s not in token_scopes]
+        if missing:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Insufficient OAuth2 scope: missing {', '.join(missing)}",
+            )
+        return user
+
+    return _scope_dependency
+
+
+def issue_oauth_authorization_code(
+    client_id: str,
+    user_id: str,
+    username: str,
+    scopes: List[str],
+    code_challenge: Optional[str] = None,
+    code_challenge_method: str = "S256",
+    ttl_seconds: int = 300,
+) -> str:
+    client = OAUTH_CLIENTS.get(client_id)
+    if not client:
+        raise HTTPException(status_code=400, detail="Unknown OAuth client_id")
+    allowed = set(client["allowed_scopes"])
+    invalid = [s for s in scopes if s not in allowed]
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Requested scopes not permitted: {', '.join(invalid)}")
+    code = secrets.token_urlsafe(24)
+    _OAUTH_AUTH_CODES[code] = {
+        "client_id": client_id,
+        "user_id": user_id,
+        "username": username,
+        "scopes": scopes,
+        "code_challenge": code_challenge,
+        "code_challenge_method": code_challenge_method,
+        "expires_at": int(time.time()) + ttl_seconds,
+    }
+    return code
+
+
+def exchange_oauth_authorization_code(
+    client_id: str,
+    client_secret: str,
+    code: str,
+    code_verifier: Optional[str] = None,
+) -> Dict[str, Any]:
+    client = OAUTH_CLIENTS.get(client_id)
+    if not client or not hmac.compare_digest(client["client_secret"], client_secret):
+        raise HTTPException(status_code=401, detail="Invalid OAuth client credentials")
+
+    record = _OAUTH_AUTH_CODES.pop(code, None)
+    if not record or record["client_id"] != client_id:
+        raise HTTPException(status_code=400, detail="Invalid or already-used authorization code")
+    if record["expires_at"] < int(time.time()):
+        raise HTTPException(status_code=400, detail="Authorization code expired")
+
+    if record.get("code_challenge"):
+        if not code_verifier:
+            raise HTTPException(status_code=400, detail="Missing PKCE code_verifier")
+        method = record.get("code_challenge_method", "S256")
+        if method == "S256":
+            digest = hashlib.sha256(code_verifier.encode("utf-8")).digest()
+            computed = base64.urlsafe_b64encode(digest).decode("utf-8").rstrip("=")
+        else:
+            computed = code_verifier
+        if not hmac.compare_digest(computed, record["code_challenge"]):
+            raise HTTPException(status_code=400, detail="PKCE code_verifier mismatch")
+
+    token = create_access_token(
+        user_id=record["user_id"],
+        username=record["username"],
+        scopes=record["scopes"],
+        expires_in_seconds=3600,
+    )
+    return {
+        "access_token": token,
+        "token_type": "Bearer",
+        "expires_in": 3600,
+        "scope": " ".join(record["scopes"]),
+    }
+
+
+def issue_oauth_client_credentials_token(
+    client_id: str,
+    client_secret: str,
+    requested_scopes: List[str],
+) -> Dict[str, Any]:
+    client = OAUTH_CLIENTS.get(client_id)
+    if not client or not hmac.compare_digest(client["client_secret"], client_secret):
+        raise HTTPException(status_code=401, detail="Invalid OAuth client credentials")
+
+    allowed = set(client["allowed_scopes"])
+    scopes = requested_scopes or list(client["allowed_scopes"])
+    invalid = [s for s in scopes if s not in allowed]
+    if invalid:
+        raise HTTPException(status_code=403, detail=f"Client not authorized for scope(s): {', '.join(invalid)}")
+
+    token = create_access_token(
+        user_id=f"svc:{client_id}",
+        username=client_id,
+        scopes=scopes,
+        expires_in_seconds=3600,
+    )
+    return {
+        "access_token": token,
+        "token_type": "Bearer",
+        "expires_in": 3600,
+        "scope": " ".join(scopes),
     }
 
 async def require_admin_user(request: Request) -> Dict[str, Any]:

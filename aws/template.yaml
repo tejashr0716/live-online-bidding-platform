@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Live Online Bidding Platform - AWS Serverless, ECS Fargate, RDS, S3, CloudWatch & IAM
+
+Parameters:
+  Environment:
+    Type: String
+    Default: production
+  DBPassword:
+    Type: String
+    NoEcho: true
+    Default: ChangeMeInSecretsManager123!
+
+Resources:
+  # 1. S3 Audit Archive Bucket
+  EscrowAuditBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "auction-escrow-audit-${AWS::AccountId}-${Environment}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  # 2. CloudWatch Log Groups
+  EscrowLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/auction-escrow-settlement
+      RetentionInDays: 30
+
+  AuctionEcsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/auction-platform
+      RetentionInDays: 30
+
+  # 3. Least-Privilege IAM Roles
+  EscrowLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: EscrowLambdaS3AndLogsPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource: !Sub "${EscrowAuditBucket.Arn}/settlements/*"
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt EscrowLambdaLogGroup.Arn
+
+  EcsTaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  # 4. API Gateway + Lambda Function
+  AuctionHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+
+  EscrowSettlementLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: auction-escrow-settlement
+      Runtime: python3.12
+      Handler: lambda_escrow_handler.lambda_handler
+      CodeUri: ./
+      Role: !GetAtt EscrowLambdaRole.Arn
+      Timeout: 10
+      MemorySize: 256
+      Environment:
+        Variables:
+          AUDIT_S3_BUCKET: !Ref EscrowAuditBucket
+      Events:
+        EscrowWebhook:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AuctionHttpApi
+            Path: /webhooks/escrow
+            Method: POST
+
+  # 5. ECR Repository + ECS Fargate Task Definition (FastAPI + Node.js Relay)
+  AuctionEcrRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: live-online-bidding-platform
+
+  AuctionEcsTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: live-online-bidding-task
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !GetAtt EcsTaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: fastapi-auction-api
+          Image: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/live-online-bidding-platform:api-latest"
+          PortMappings:
+            - ContainerPort: 8000
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AuctionEcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: api
+        - Name: nodejs-webhook-relay
+          Image: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/live-online-bidding-platform:relay-latest"
+          PortMappings:
+            - ContainerPort: 8090
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AuctionEcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: relay
+
+  # 6. RDS PostgreSQL Instance
+  AuctionPostgresRDS:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: !Sub "auction-postgres-${Environment}"
+      Engine: postgres
+      EngineVersion: '15.7'
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: 20
+      DBName: auction_db
+      MasterUsername: postgres
+      MasterUserPassword: !Ref DBPassword
+      PubliclyAccessible: false
+      StorageEncrypted: true
