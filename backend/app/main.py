@@ -21,6 +21,7 @@ from app.routers import (
     ws_router,
     integrations_router,
     ai_agent_router,
+    optimization_router,
 )
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +79,7 @@ app.include_router(telemetry_router)
 app.include_router(ws_router)
 app.include_router(integrations_router)
 app.include_router(ai_agent_router)
+app.include_router(optimization_router)
 
 @app.get("/health")
 async def health_check():

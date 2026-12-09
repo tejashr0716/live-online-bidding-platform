@@ -6,6 +6,7 @@ from .telemetry import router as telemetry_router
 from .websocket import router as ws_router
 from .integrations import router as integrations_router
 from .ai_agent import router as ai_agent_router
+from .optimization import router as optimization_router
 
 __all__ = [
     "auth_router",
@@ -16,4 +17,5 @@ __all__ = [
     "ws_router",
     "integrations_router",
     "ai_agent_router",
+    "optimization_router",
 ]
