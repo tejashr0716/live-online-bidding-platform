@@ -139,7 +139,26 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: relay
 
-  # 6. RDS PostgreSQL Instance
+  # 6. EC2 Security Group & Compute Instance (Redis / Worker Host)
+  AuctionEc2SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow internal SSH/Redis/API traffic for auction worker node
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8000
+          ToPort: 8000
+          CidrIp: 10.0.0.0/16
+
+  AuctionWorkerEc2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.micro
+      ImageId: ami-0c55b159cbfafe1f0
+      SecurityGroupIds:
+        - !Ref AuctionEc2SecurityGroup
+
+  # 7. RDS PostgreSQL Instance
   AuctionPostgresRDS:
     Type: AWS::RDS::DBInstance
     Properties:

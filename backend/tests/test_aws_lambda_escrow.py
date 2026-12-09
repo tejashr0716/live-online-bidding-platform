@@ -77,3 +77,22 @@ def test_lambda_malformed_payload_returns_400():
     resp = lambda_handler(apigw_event, s3_client=mock_s3)
     assert resp["statusCode"] == 400
     mock_s3.put_object.assert_not_called()
+
+
+def test_aws_template_declares_all_documented_services():
+    template_path = os.path.join(AWS_DIR, "template.yaml")
+    assert os.path.exists(template_path)
+    with open(template_path, "r", encoding="utf-8") as f:
+        content = f.read()
+    for resource_type in [
+        "AWS::Serverless::HttpApi",
+        "AWS::Serverless::Function",
+        "AWS::EC2::Instance",
+        "AWS::S3::Bucket",
+        "AWS::ECS::TaskDefinition",
+        "AWS::ECR::Repository",
+        "AWS::RDS::DBInstance",
+        "AWS::Logs::LogGroup",
+        "AWS::IAM::Role",
+    ]:
+        assert resource_type in content, f"Missing {resource_type} in aws/template.yaml"
