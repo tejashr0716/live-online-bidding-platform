@@ -1,135 +1,120 @@
 """
-Auction Clearing & Dynamic Reserve-Price Optimization Service.
-Uses SciPy HiGHS Linear Programming for multi-lot bid allocation
-and SLSQP Nonlinear Optimization for elasticity-based reserve pricing.
+Auction Clearing & Reserve-Price Optimization Service.
+- Linear Programming (scipy.optimize.linprog, method="highs"): Multi-lot bid allocation under bidder budget caps.
+- Nonlinear Optimization (scipy.optimize.minimize, method="SLSQP"): Dynamic reserve-price yield maximization.
 """
 
-import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 import numpy as np
 from scipy.optimize import linprog, minimize
 
 
-def optimize_multi_lot_allocation(
-    bids_matrix: List[List[float]],
+def solve_multi_lot_allocation(
+    bids: List[List[float]],
     bidder_budgets: List[float],
-    bidder_names: Optional[List[str]] = None,
-    lot_names: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
-    Solves the multi-lot auction clearing Linear Program:
+    Solve the multi-lot bid allocation LP using HiGHS:
         max  sum_{i,j} b_{ij} * x_{ij}
-        s.t. sum_i x_{ij} <= 1          (lot supply constraint)
-             sum_j b_{ij} * x_{ij} <= B_i  (bidder budget cap)
+        s.t. sum_i x_{ij} <= 1              (each lot allocated at most once)
+             sum_j b_{ij} * x_{ij} <= B_i   (bidder i budget cap)
              0 <= x_{ij} <= 1
     """
-    bids = np.asarray(bids_matrix, dtype=float)
+    bid_matrix = np.asarray(bids, dtype=float)
     budgets = np.asarray(bidder_budgets, dtype=float)
-    n_bidders, n_lots = bids.shape
-    n_vars = n_bidders * n_lots
 
-    # Objective: minimize -sum(b_ij * x_ij)
-    c = -bids.ravel()
+    num_bidders, num_lots = bid_matrix.shape
+    num_vars = num_bidders * num_lots
 
-    A_ub = []
-    b_ub = []
+    # linprog minimizes c^T x, so negate bids to maximize total revenue
+    c = -bid_matrix.flatten()
 
-    # Lot supply constraints: for each lot j, sum_i x_{i,j} <= 1
-    for j in range(n_lots):
-        row = np.zeros(n_vars, dtype=float)
-        for i in range(n_bidders):
-            row[i * n_lots + j] = 1.0
-        A_ub.append(row)
+    a_ub_rows: List[np.ndarray] = []
+    b_ub: List[float] = []
+
+    # 1. Lot supply constraints: sum_i x_{ij} <= 1 for each lot j
+    for j in range(num_lots):
+        row = np.zeros(num_vars, dtype=float)
+        for i in range(num_bidders):
+            row[i * num_lots + j] = 1.0
+        a_ub_rows.append(row)
         b_ub.append(1.0)
 
-    # Bidder budget constraints: for each bidder i, sum_j b_{i,j} * x_{i,j} <= B_i
-    for i in range(n_bidders):
-        row = np.zeros(n_vars, dtype=float)
-        for j in range(n_lots):
-            row[i * n_lots + j] = bids[i, j]
-        A_ub.append(row)
-        b_ub.append(budgets[i])
+    # 2. Bidder budget constraints: sum_j b_{ij} * x_{ij} <= B_i for each bidder i
+    for i in range(num_bidders):
+        row = np.zeros(num_vars, dtype=float)
+        for j in range(num_lots):
+            row[i * num_lots + j] = bid_matrix[i, j]
+        a_ub_rows.append(row)
+        b_ub.append(float(budgets[i]))
 
-    bounds = [(0.0, 1.0)] * n_vars
-    res = linprog(
-        c=c,
-        A_ub=np.asarray(A_ub, dtype=float),
-        b_ub=np.asarray(b_ub, dtype=float),
-        bounds=bounds,
-        method="highs",
-    )
+    a_ub = np.vstack(a_ub_rows)
+    b_ub_arr = np.asarray(b_ub, dtype=float)
+    bounds = [(0.0, 1.0) for _ in range(num_vars)]
 
-    if not res.success:
-        raise ValueError(f"LP solver failed to converge: {res.message}")
+    res = linprog(c, A_ub=a_ub, b_ub=b_ub_arr, bounds=bounds, method="highs")
 
-    x = res.x.reshape((n_bidders, n_lots))
-    allocations: List[Dict[str, Any]] = []
-    for i in range(n_bidders):
-        b_name = bidder_names[i] if bidder_names and i < len(bidder_names) else f"bidder_{i + 1}"
-        for j in range(n_lots):
-            fraction = round(float(x[i, j]), 6)
-            if fraction > 1e-6:
-                l_name = lot_names[j] if lot_names and j < len(lot_names) else f"lot_{j + 1}"
-                allocations.append({
-                    "bidder": b_name,
-                    "lot": l_name,
-                    "allocation_fraction": fraction,
-                    "bid_amount": float(bids[i, j]),
-                    "allocated_revenue": round(float(bids[i, j] * x[i, j]), 4),
-                })
+    if not res.success or res.x is None:
+        return {
+            "success": False,
+            "status": int(res.status),
+            "message": str(res.message),
+            "max_revenue": 0.0,
+            "allocations": [[0.0] * num_lots for _ in range(num_bidders)],
+            "lot_utilization": [0.0] * num_lots,
+            "bidder_spend": [0.0] * num_bidders,
+        }
 
-    bidder_spend = [
-        round(float(np.sum(bids[i, :] * x[i, :])), 4) for i in range(n_bidders)
-    ]
+    alloc = np.clip(res.x.reshape((num_bidders, num_lots)), 0.0, 1.0)
+    lot_util = alloc.sum(axis=0)
+    bidder_spend = (alloc * bid_matrix).sum(axis=1)
+    max_revenue = float((alloc * bid_matrix).sum())
 
     return {
-        "solver": "scipy.optimize.linprog (HiGHS)",
-        "success": bool(res.success),
-        "total_revenue": round(float(-res.fun), 4),
-        "allocations": allocations,
-        "bidder_spend": bidder_spend,
+        "success": True,
+        "status": int(res.status),
+        "message": str(res.message),
+        "max_revenue": round(max_revenue, 6),
+        "allocations": [[round(float(val), 6) for val in row] for row in alloc],
+        "lot_utilization": [round(float(val), 6) for val in lot_util],
+        "bidder_spend": [round(float(val), 6) for val in bidder_spend],
     }
 
 
-def optimize_reserve_price(
+def solve_dynamic_reserve_price(
     base_price: float,
-    cost_basis: float,
-    elasticity_k: float,
+    cost: float,
+    elasticity: float,
     min_reserve: float,
     max_reserve: float,
 ) -> Dict[str, Any]:
     """
-    Solves the nonlinear expected-revenue maximization problem using SLSQP:
-        max_{r}  (r - cost_basis) * exp(-k * max(0, r - base_price))
-        s.t.     min_reserve <= r <= max_reserve
+    Solve the nonlinear reserve-price optimization problem using SLSQP:
+        p(r) = exp(-k * (r - r_0))
+        max_{r in [r_min, r_max]} (r - c) * p(r)
     """
-    def conversion_prob(r: float) -> float:
-        delta = r - base_price
-        return 1.0 if delta <= 0.0 else math.exp(-elasticity_k * delta)
 
-    def neg_expected_revenue(params: np.ndarray) -> float:
+    def neg_expected_yield(params: np.ndarray) -> float:
         r = float(params[0])
-        return -((r - cost_basis) * conversion_prob(r))
+        prob = float(np.exp(-elasticity * (r - base_price)))
+        return -((r - cost) * prob)
 
     x0 = np.array([min(max(base_price, min_reserve), max_reserve)], dtype=float)
     res = minimize(
-        neg_expected_revenue,
+        neg_expected_yield,
         x0=x0,
         method="SLSQP",
         bounds=[(min_reserve, max_reserve)],
     )
 
-    if not res.success:
-        raise ValueError(f"NLP solver failed to converge: {res.message}")
-
-    opt_r = round(float(res.x[0]), 4)
-    prob = round(conversion_prob(opt_r), 6)
-    expected_rev = round(float(-res.fun), 4)
+    optimal_r = float(np.clip(res.x[0], min_reserve, max_reserve))
+    expected_prob = float(np.exp(-elasticity * (optimal_r - base_price)))
+    expected_yield = float((optimal_r - cost) * expected_prob)
 
     return {
-        "solver": "scipy.optimize.minimize (SLSQP)",
         "success": bool(res.success),
-        "optimal_reserve_price": opt_r,
-        "conversion_probability": prob,
-        "expected_clearing_revenue": expected_rev,
+        "message": str(res.message),
+        "optimal_reserve": round(optimal_r, 6),
+        "expected_conversion_prob": round(expected_prob, 6),
+        "expected_yield": round(expected_yield, 6),
     }
