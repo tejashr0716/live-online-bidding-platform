@@ -2,6 +2,7 @@ import os
 import time
 import json
 import logging
+from redis.exceptions import NoScriptError
 from typing import Dict, Any, Optional
 from app.services.redis_client import redis_service
 from app.services.telemetry_metrics import telemetry_metrics
@@ -34,6 +35,14 @@ class LuaEngine:
         self.reset_auction_sha = await client.script_load(self.reset_auction_script_content)
         logger.info(f"Loaded Lua scripts. Bid SHA: {self.place_bid_sha}, Reset SHA: {self.reset_auction_sha}")
 
+    async def _evaluate(self, client, sha, script, keys, args):
+        try:
+            return await client.evalsha(sha, len(keys), *keys, *args)
+        except NoScriptError:
+            # A restart or failover can clear Redis's script cache. NOSCRIPT
+            # guarantees the original command never ran, so EVAL is safe here.
+            return await client.eval(script, len(keys), *keys, *args)
+
     async def execute_bid(
         self,
         auction_id: str,
@@ -65,13 +74,15 @@ class LuaEngine:
         ]
 
         t0 = time.perf_counter()
-        raw_res = await client.evalsha(self.place_bid_sha, len(keys), *keys, *args)
+        raw_res = await self._evaluate(
+            client, self.place_bid_sha, self.place_bid_script_content, keys, args
+        )
         t1 = time.perf_counter()
         latency_ms = round((t1 - t0) * 1000.0, 3)
 
         telemetry_metrics.record_bid(latency_ms)
 
-        if isinstance(raw_res, str):
+        if isinstance(raw_res, (str, bytes)):
             res = json.loads(raw_res)
         else:
             res = raw_res
@@ -110,8 +121,10 @@ class LuaEngine:
             str(extension_sec)
         ]
 
-        raw_res = await client.evalsha(self.reset_auction_sha, len(keys), *keys, *args)
-        if isinstance(raw_res, str):
+        raw_res = await self._evaluate(
+            client, self.reset_auction_sha, self.reset_auction_script_content, keys, args
+        )
+        if isinstance(raw_res, (str, bytes)):
             return json.loads(raw_res)
         return raw_res
 
