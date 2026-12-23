@@ -8,7 +8,9 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -67,8 +69,11 @@ def lambda_handler(
     s3_client: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """AWS Lambda entrypoint for API Gateway HTTP/REST proxy events."""
-    secret = os.getenv("WEBHOOK_SECRET", "whsec_dev_auction_escrow_2026")
-    bucket = os.getenv("AUDIT_S3_BUCKET", "auction-escrow-audit-logs")
+    secret = os.getenv("WEBHOOK_SECRET")
+    bucket = os.getenv("AUDIT_S3_BUCKET")
+    if not secret or not bucket:
+        _log_cloudwatch("ERROR", "escrow_configuration_missing")
+        return {"statusCode": 503, "body": json.dumps({"error": "Service unavailable"})}
 
     raw_body = event.get("body") or ""
     if not isinstance(raw_body, str):
@@ -89,8 +94,11 @@ def lambda_handler(
         auction_id = str(payload["auction_id"])
         bidder_id = str(payload["bidder_id"])
         amount = float(payload["amount"])
-        if amount <= 0:
-            raise ValueError("amount must be positive")
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError("amount must be finite and positive")
+        if not all(re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value)
+                   for value in (event_id, auction_id, bidder_id)):
+            raise ValueError("invalid identifier")
     except Exception as exc:
         _log_cloudwatch("ERROR", "escrow_webhook_malformed", detail=str(exc))
         return {

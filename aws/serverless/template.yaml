@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Auction settlement audit API with IAM authorization and encrypted S3 storage.
+
+Parameters:
+  SecretId:
+    Type: String
+    MinLength: 1
+    Description: Secrets Manager secret name or ARN containing webhook_secret.
+
+Resources:
+  AuditBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  AuditApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+
+  AuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../
+      Handler: lambda_escrow_handler.lambda_handler
+      Runtime: python3.12
+      Timeout: 10
+      MemorySize: 256
+      Environment:
+        Variables:
+          AUDIT_S3_BUCKET: !Ref AuditBucket
+          WEBHOOK_SECRET: !Sub '{{resolve:secretsmanager:${SecretId}:SecretString:webhook_secret}}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub '${AuditBucket.Arn}/settlements/*'
+      Events:
+        Settlement:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AuditApi
+            Path: /webhooks/escrow
+            Method: POST
+
+Outputs:
+  Endpoint:
+    Description: IAM signed settlement webhook endpoint
+    Value: !Sub 'https://${AuditApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/webhooks/escrow'
+  AuditBucketName:
+    Value: !Ref AuditBucket

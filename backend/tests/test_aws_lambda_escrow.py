@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import sys
+import pytest
 from unittest.mock import MagicMock
 
 AWS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "aws"))
@@ -15,6 +16,12 @@ if AWS_DIR not in sys.path:
     sys.path.insert(0, AWS_DIR)
 
 from lambda_escrow_handler import lambda_handler  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def lambda_config(monkeypatch):
+    monkeypatch.setenv("WEBHOOK_SECRET", "whsec_dev_auction_escrow_2026")
+    monkeypatch.setenv("AUDIT_S3_BUCKET", "test-audit-bucket")
 
 
 def _sign(body: str, secret: str = "whsec_dev_auction_escrow_2026") -> str:
@@ -96,3 +103,25 @@ def test_aws_template_declares_all_documented_services():
         "AWS::IAM::Role",
     ]:
         assert resource_type in content, f"Missing {resource_type} in aws/template.yaml"
+
+
+def test_lambda_fails_closed_without_configuration(monkeypatch):
+    monkeypatch.delenv("WEBHOOK_SECRET")
+    assert lambda_handler({"body": "{}"}, s3_client=MagicMock())["statusCode"] == 503
+
+
+@pytest.mark.parametrize("amount", ["NaN", "Infinity", -1, 0])
+def test_rejects_invalid_amount(amount):
+    body = json.dumps({"event_id": "e1", "auction_id": "a1", "bidder_id": "b1", "amount": amount})
+    client = MagicMock()
+    response = lambda_handler({"headers": {"X-Webhook-Signature": _sign(body)}, "body": body}, s3_client=client)
+    assert response["statusCode"] == 400
+    client.put_object.assert_not_called()
+
+
+def test_rejects_unsafe_object_key():
+    body = json.dumps({"event_id": "../other", "auction_id": "a1", "bidder_id": "b1", "amount": 10})
+    client = MagicMock()
+    response = lambda_handler({"headers": {"X-Webhook-Signature": _sign(body)}, "body": body}, s3_client=client)
+    assert response["statusCode"] == 400
+    client.put_object.assert_not_called()

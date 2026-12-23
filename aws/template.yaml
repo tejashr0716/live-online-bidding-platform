@@ -6,10 +6,9 @@ Parameters:
   Environment:
     Type: String
     Default: production
-  DBPassword:
+  SecretId:
     Type: String
-    NoEcho: true
-    Default: ChangeMeInSecretsManager123!
+    Description: Secrets Manager secret name or ARN with db_password and webhook_secret fields.
 
 Resources:
   # 1. S3 Audit Archive Bucket
@@ -93,6 +92,7 @@ Resources:
       Environment:
         Variables:
           AUDIT_S3_BUCKET: !Ref EscrowAuditBucket
+          WEBHOOK_SECRET: !Sub '{{resolve:secretsmanager:${SecretId}:SecretString:webhook_secret}}'
       Events:
         EscrowWebhook:
           Type: HttpApi
@@ -164,11 +164,10 @@ Resources:
     Properties:
       DBInstanceIdentifier: !Sub "auction-postgres-${Environment}"
       Engine: postgres
-      EngineVersion: '15.7'
       DBInstanceClass: db.t4g.micro
       AllocatedStorage: 20
       DBName: auction_db
       MasterUsername: postgres
-      MasterUserPassword: !Ref DBPassword
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${SecretId}:SecretString:db_password}}'
       PubliclyAccessible: false
       StorageEncrypted: true
