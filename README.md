@@ -262,3 +262,8 @@ Gated-Real-Time-Auction-with-Low-Latency/
 
 ## 📄 License
 MIT License. Developed by [Tejas HR](https://github.com/tejashr0716).
+
+
+## Interactive browser demo
+
+[Open the project demo](https://tejashr0716.github.io/demos/#auction). The browser example uses sample data and local state. The repository contains the full application and its verification instructions.
