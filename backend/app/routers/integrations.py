@@ -10,7 +10,7 @@ import hmac
 import json
 from typing import Any, Dict, Optional, Set
 from fastapi import APIRouter, Header, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
 from app.services.elasticsearch_service import es_service
@@ -52,7 +52,17 @@ async def receive_escrow_webhook(
         })
         raise HTTPException(status_code=401, detail="Invalid HMAC-SHA256 webhook signature")
 
-    payload = EscrowWebhookPayload(**json.loads(raw_body.decode("utf-8")))
+    try:
+        parsed = json.loads(raw_body.decode("utf-8"))
+        if not isinstance(parsed, dict):
+            raise ValueError("Webhook payload must be a JSON object")
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid webhook JSON payload: {exc}")
+
+    try:
+        payload = EscrowWebhookPayload(**parsed)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors())
     idem_key = x_idempotency_key or payload.event_id
     if idem_key in _processed_idempotency_keys:
         return {

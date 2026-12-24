@@ -71,6 +71,35 @@ async def test_escrow_webhook_hmac_validation_and_idempotency():
 
 
 @pytest.mark.asyncio
+async def test_escrow_webhook_rejects_malformed_json_and_unknown_event_type():
+    payload_bad_type = {
+        "event_id": "evt_bad_type_001",
+        "event_type": "settlement.authorized",
+        "auction_id": "auc-rolex-daytona",
+        "bidder_id": "bidder-101",
+        "amount": 5000.0,
+    }
+    raw_bad_type = json.dumps(payload_bad_type).encode("utf-8")
+    raw_broken = b"{invalid-json"
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        r_422 = await client.post(
+            "/api/v1/webhooks/escrow",
+            content=raw_bad_type,
+            headers={"Content-Type": "application/json", "X-Webhook-Signature": _sign(raw_bad_type)},
+        )
+        assert r_422.status_code == 422
+
+        r_400 = await client.post(
+            "/api/v1/webhooks/escrow",
+            content=raw_broken,
+            headers={"Content-Type": "application/json", "X-Webhook-Signature": _sign(raw_broken)},
+        )
+        assert r_400.status_code == 400
+
+
+@pytest.mark.asyncio
 async def test_elasticsearch_auction_search_and_filtering():
     await es_service.index_auction({
         "auction_id": "auc-test-gpu",
