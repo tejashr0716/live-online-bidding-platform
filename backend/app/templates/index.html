@@ -541,10 +541,9 @@
       box-shadow: var(--shadow-lg);
     }
     .detail-close {
-      position: sticky;
+      position: absolute;
       top: 12px;
-      left: calc(100% - 48px);
-      float: right;
+      right: 12px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 50%;
@@ -553,7 +552,7 @@
       font-size: 18px;
       display: flex; align-items: center; justify-content: center;
       z-index: 10;
-      margin: 12px 12px 0 0;
+      margin: 0;
     }
     .detail-left {
       padding: 20px;
@@ -960,6 +959,167 @@
     .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
     .empty-state p { font-size: 15px; }
 
+    /* ───────── PLATFORM ESCROW & NOTIFICATIONS MODALS ───────── */
+    .hub-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 420;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .hub-overlay.open { display: flex; }
+    .hub-modal {
+      background: var(--white);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+    .hub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .hub-header h3 { font-size: 20px; font-weight: 800; }
+    .role-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: #e0f2fe;
+      color: #0369a1;
+      text-transform: uppercase;
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .status-pill.scheduled { background: #fef3c7; color: #92400e; }
+    .status-pill.active { background: #dcfce7; color: #166534; }
+    .status-pill.ended { background: #f1f5f9; color: #475569; }
+    .status-pill.settled { background: #ede9fe; color: #5b21b6; }
+    .order-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fafafa;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .step-box {
+      font-size: 10px;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .step-box.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .step-box.fail { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .btn-sm {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary-sm { background: var(--blue); color: #fff; }
+    .btn-green-sm { background: #15803d; color: #fff; }
+    .btn-amber-sm { background: #b45309; color: #fff; }
+    .btn-red-sm { background: #b91c1c; color: #fff; }
+    .btn-outline-sm { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .notif-badge {
+      background: var(--urgency);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 99px;
+      padding: 1px 5px;
+      margin-left: 3px;
+    }
+    .protection-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: #166534;
+      margin: 10px 0;
+      line-height: 1.45;
+    }
+    .card-status-tag {
+      position: absolute;
+      top: 8px;
+      right: 38px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .card-status-tag.scheduled { background: #f59e0b; color: #111; }
+    .card-status-tag.ended { background: #475569; color: #fff; }
+    .card-status-tag.settled { background: #6d28d9; color: #fff; }
+    .auth-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .auth-form select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .audit-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 11.5px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sell-form select, .sell-form input, .sell-form textarea {
+      width: 100%;
+    }
+    @media (max-width: 720px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .auth-grid { grid-template-columns: 1fr; }
+    }
+
     /* ───────── RESPONSIVE ───────── */
     @media (max-width: 900px) {
       .content-wrapper { flex-direction: column; }
@@ -968,8 +1128,13 @@
       .detail-left { border-right: none; border-bottom: 1px solid var(--border); }
     }
     @media (max-width: 600px) {
-      .header-top { flex-wrap: wrap; }
-      .search-bar { order: 3; width: 100%; max-width: 100%; }
+      .utility-bar .left a:not(:first-child) { display: none; }
+      .utility-bar a { margin: 0 4px; font-size: 11px; }
+      .header-top { flex-wrap: wrap; gap: 8px; }
+      .header-actions { margin-left: auto; max-width: 100%; }
+      .user-pill { font-size: 11px; padding: 4px 8px; max-width: 245px; overflow: hidden; }
+      .search-bar { order: 3; flex: 1 1 100%; width: 100%; max-width: 100%; }
+      .search-category { display: none; }
       .hero-title h2 { font-size: 16px; }
     }
   </style>
@@ -989,10 +1154,10 @@
     </div>
     <div class="right">
       <a href="#" onclick="openSellTab();return false;">Sell</a>
-      <a href="#">Watchlist ▾</a>
+      <a href="#" onclick="openOrdersModal();return false;">Orders &amp; Escrow <span id="orders-badge" class="notif-badge" style="display:none;">0</span></a>
       <a href="#" id="util-account-link" onclick="handleAccountClick();return false;">My Account ▾</a>
-      <button class="icon-btn" title="Notifications">🔔</button>
-      <button class="icon-btn" title="Cart">🛒</button>
+      <button class="icon-btn" title="Notifications" onclick="openNotificationsModal()">🔔<span id="notif-badge" class="notif-badge" style="display:none;">0</span></button>
+      <button class="icon-btn" title="Wallet &amp; Orders" onclick="openOrdersModal()">🛡️</button>
     </div>
   </div>
 </div>
@@ -1028,10 +1193,12 @@
         <button class="btn-sign-in" onclick="openAuth()">Sign in</button>
       </div>
       <div id="auth-signed-in" style="display:none;">
-        <div class="user-pill" onclick="handleSignOut()">
+        <div class="user-pill" onclick="openOrdersModal()" title="View Escrow Orders &amp; Wallet">
           <div class="user-dot"></div>
           <span id="header-username">User</span>
-          <span style="color:var(--muted);font-size:11px;">Sign out</span>
+          <span class="role-badge" id="header-role">BOTH</span>
+          <span style="color:#15803d;font-size:11px;font-weight:700;" id="header-balance">₹—</span>
+          <span style="color:var(--muted);font-size:11px;margin-left:4px;" onclick="event.stopPropagation();handleSignOut();">Sign out</span>
         </div>
       </div>
     </div>
@@ -1095,9 +1262,10 @@
     <!-- Filters row -->
     <div class="filters-row">
       <button class="filter-chip active" onclick="setFilter('all', this)">All Items</button>
-      <button class="filter-chip" onclick="setFilter('active', this)">Active</button>
+      <button class="filter-chip" onclick="setFilter('active', this)">Live Now</button>
+      <button class="filter-chip" onclick="setFilter('scheduled', this)">Scheduled</button>
       <button class="filter-chip" onclick="setFilter('ending', this)">Ending Soon</button>
-      <button class="filter-chip" onclick="setFilter('new', this)">New Listings</button>
+      <button class="filter-chip" onclick="setFilter('ended', this)">Ended / Settled</button>
       <select class="sort-select" onchange="sortAuctions(this.value)">
         <option value="newest">Newest First</option>
         <option value="price-asc">Price: Low to High</option>
@@ -1155,12 +1323,17 @@
 
     <!-- Sell a tab -->
     <div class="sidebar-card">
-      <div class="sidebar-title" id="sell-tab-title">Sell an Item</div>
+      <div class="sidebar-title" id="sell-tab-title">
+        Sell an Item (Escrow-Protected)
+      </div>
+      <div id="sell-role-note" style="font-size:11.5px;color:#475569;margin-bottom:8px;">
+        Platform collects payment from the winning buyer, picks up from seller, verifies item at our hub, then releases payout.
+      </div>
       <form class="sell-form" onsubmit="listItem(event)">
         <label>Item Title</label>
-        <input type="text" id="sell-title" placeholder="e.g. Vintage Rolex Submariner" required>
+        <input type="text" id="sell-title" placeholder="e.g. iPhone 16 Pro 256GB" required>
         <label>Description</label>
-        <textarea id="sell-desc" placeholder="Describe your item…"></textarea>
+        <textarea id="sell-desc" placeholder="Condition, box, bill, warranty details…"></textarea>
         <label>Category</label>
         <select id="sell-cat">
           <option>Electronics</option>
@@ -1171,19 +1344,57 @@
           <option>Vehicles</option>
           <option>Other</option>
         </select>
-        <label>Starting Price (₹)</label>
-        <input type="number" id="sell-start" placeholder="5000" min="1" required>
-        <label>Reserve Price (₹)</label>
-        <input type="number" id="sell-reserve" placeholder="8000" min="1">
-        <label>Duration</label>
+        <label>Condition</label>
+        <select id="sell-condition">
+          <option value="Sealed Box">Sealed Box</option>
+          <option value="Like New" selected>Like New</option>
+          <option value="Pre-Owned">Pre-Owned</option>
+          <option value="Refurbished">Refurbished</option>
+        </select>
+        <div class="auth-grid" style="gap:6px;">
+          <div>
+            <label>Brand</label>
+            <input type="text" id="sell-brand" placeholder="Apple">
+          </div>
+          <div>
+            <label>Storage / Spec</label>
+            <input type="text" id="sell-storage" placeholder="256GB">
+          </div>
+        </div>
+        <label>IMEI / Serial Last 4 (Optional for Hub Verification)</label>
+        <input type="text" id="sell-imei" maxlength="4" placeholder="7842">
+        <div class="auth-grid" style="gap:6px;">
+          <div>
+            <label>Starting Price (₹)</label>
+            <input type="number" id="sell-start" placeholder="50000" min="100" required>
+          </div>
+          <div>
+            <label>Reserve Price (₹)</label>
+            <input type="number" id="sell-reserve" placeholder="55000" min="100">
+          </div>
+        </div>
+        <label>Min Bid Increment (₹)</label>
+        <input type="number" id="sell-increment" value="1000" min="100" required>
+        <label>Start Schedule</label>
+        <select id="sell-schedule-mode" onchange="toggleScheduleInput()">
+          <option value="now">Go Live Immediately</option>
+          <option value="scheduled">Schedule Future Start Time (e.g. 6:00 PM)</option>
+        </select>
+        <div id="sell-start-time-wrap" style="display:none;">
+          <label>Live Start Date &amp; Time</label>
+          <input type="datetime-local" id="sell-start-time">
+        </div>
+        <label>Live Bidding Duration</label>
         <select id="sell-duration">
-          <option value="1">1 Day</option>
-          <option value="3" selected>3 Days</option>
-          <option value="7">7 Days</option>
+          <option value="30">30 Minutes</option>
+          <option value="60" selected>1 Hour</option>
+          <option value="360">6 Hours</option>
+          <option value="1440">1 Day</option>
+          <option value="4320">3 Days</option>
         </select>
         <label>Image URL (optional)</label>
-        <input type="url" id="sell-image" placeholder="https://…">
-        <button type="submit" class="btn-list-item">List Item →</button>
+        <input type="text" id="sell-image" placeholder="/photos/iphone16.svg or https://…">
+        <button type="submit" class="btn-list-item" id="btn-list-submit">List Escrow-Protected Item →</button>
       </form>
     </div>
 
@@ -1232,23 +1443,32 @@
       </div>
 
       <div class="countdown-row">
-        <span class="countdown-label">Ends in</span>
+        <span class="countdown-label" id="detail-countdown-label">Ends in</span>
         <span class="countdown-val" id="detail-countdown">—</span>
       </div>
 
       <div class="specs-grid">
         <div class="spec-row"><div class="spec-key">Condition</div><div class="spec-val" id="spec-condition">—</div></div>
         <div class="spec-row"><div class="spec-key">Category</div><div class="spec-val" id="spec-category">—</div></div>
-        <div class="spec-row"><div class="spec-key">Auction ID</div><div class="spec-val" id="spec-id" style="font-size:11px;">—</div></div>
+        <div class="spec-row"><div class="spec-key">Specs / IMEI</div><div class="spec-val" id="spec-specs">—</div></div>
         <div class="spec-row"><div class="spec-key">Status</div><div class="spec-val" id="spec-status">—</div></div>
+        <div class="spec-row"><div class="spec-key">Auction ID</div><div class="spec-val" id="spec-id" style="font-size:11px;">—</div></div>
+        <div class="spec-row"><div class="spec-key">Active Room</div><div class="spec-val" id="spec-room-clients">—</div></div>
       </div>
 
-      <button class="btn-place-bid" onclick="openBidModal()">Place Bid →</button>
+      <div class="protection-box">
+        <strong>100% Platform-Mediated Escrow &amp; Inspection</strong><br>
+        1) Winner pays platform escrow (3% fee + ₹199 insured shipping). 2) Courier picks up item from seller. 3) Inspection hub verifies item or auto-refunds 100%. Payout releases only after delivery confirmation.
+      </div>
+
+      <div id="detail-owner-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
+
+      <button class="btn-place-bid" id="btn-detail-place-bid" onclick="openBidModal()">Place Bid →</button>
       <button class="btn-watchlist-outline" onclick="toggleWatchlistDetail()">♡ Add to Watchlist</button>
 
       <div class="social-proof" id="detail-social">👁 — people are watching this</div>
-      <div class="shipping-row">🚚 Free shipping &nbsp;|&nbsp; ↩ Returns accepted</div>
-      <div class="trust-row">✓ Buyer Protection Guarantee</div>
+      <div class="shipping-row">🚚 Platform Hub Insured Pickup &amp; Delivery &nbsp;|&nbsp; 🔒 Zero direct seller scam risk</div>
+      <div class="trust-row">✓ Anti-Shill Guard &amp; Immutable Audit Trail (Demo Test Mode Ledger)</div>
     </div>
   </div>
 </div>
@@ -1298,13 +1518,68 @@
     <!-- Register form (hidden by default) -->
     <form class="auth-form" id="register-form" style="display:none;" onsubmit="doRegister(event)">
       <div class="auth-error" id="register-error"></div>
-      <input type="text" id="reg-username" placeholder="Username" required autocomplete="username">
-      <input type="email" id="reg-email" placeholder="Email" required autocomplete="email">
-      <input type="password" id="reg-password" placeholder="Password" required autocomplete="new-password">
-      <button type="submit" class="btn-auth-submit">Create Account</button>
+      <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Register As</label>
+      <select id="reg-role" required>
+        <option value="BOTH" selected>Both (Buy &amp; Sell)</option>
+        <option value="BUYER">Buyer Only (Bid on live auctions)</option>
+        <option value="SELLER">Seller Only (List items for auction)</option>
+      </select>
+      <input type="text" id="reg-fullname" placeholder="Full Legal Name *" required>
+      <div class="auth-grid">
+        <input type="text" id="reg-username" placeholder="Username *" required autocomplete="username">
+        <input type="tel" id="reg-phone" placeholder="Phone (+91…) *" required>
+      </div>
+      <input type="email" id="reg-email" placeholder="Email Address *" required autocomplete="email">
+      <div class="auth-grid">
+        <input type="text" id="reg-city" placeholder="City (e.g. Bengaluru)">
+        <input type="text" id="reg-idlast4" placeholder="Gov ID Last 4 (demo KYC)" maxlength="4" pattern="\d{4}">
+      </div>
+      <input type="text" id="reg-address" placeholder="Pickup / Delivery Address">
+      <input type="password" id="reg-password" placeholder="Password (min 8 chars) *" minlength="8" required autocomplete="new-password">
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px;">
+        Buyers start with ₹1,00,000 demo escrow test credit. Only the last 4 ID digits are stored (masked).
+      </div>
+      <button type="submit" class="btn-auth-submit">Create Verified Account</button>
     </form>
 
     <div class="auth-msg" style="color:var(--muted);">Secure bidding requires a free account.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!--  ORDERS, ESCROW & LOGISTICS FULFILLMENT MODAL                -->
+<!-- ============================================================ -->
+<div class="hub-overlay" id="orders-overlay" onclick="if(event.target===this)closeOrdersModal()">
+  <div class="hub-modal">
+    <div class="hub-header">
+      <div>
+        <h3>Orders, Escrow &amp; Hub Logistics</h3>
+        <div style="font-size:12px;color:var(--muted);">Platform collects payment → picks up item → inspects → delivers → releases seller payout. (Demo test ledger)</div>
+      </div>
+      <button class="auth-close" onclick="closeOrdersModal()">×</button>
+    </div>
+    <div id="wallet-summary-bar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;">
+      <div>
+        <div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;">Escrow Wallet Balance</div>
+        <div style="font-size:20px;font-weight:800;color:#0f172a;" id="wallet-bal-text">₹0</div>
+        <div style="font-size:11px;color:#64748b;" id="wallet-sub-text">Sign in to view wallet</div>
+      </div>
+      <button type="button" class="btn-sm btn-green-sm" onclick="topUpDemoWallet()">+ Add ₹1,00,000 Demo Escrow Credit</button>
+    </div>
+    <div id="orders-list"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!--  NOTIFICATIONS MODAL                                         -->
+<!-- ============================================================ -->
+<div class="hub-overlay" id="notif-overlay" onclick="if(event.target===this)closeNotificationsModal()">
+  <div class="hub-modal" style="max-width:560px;">
+    <div class="hub-header">
+      <h3>Winner &amp; Escrow Notifications</h3>
+      <button class="auth-close" onclick="closeNotificationsModal()">×</button>
+    </div>
+    <div id="notifications-list"></div>
   </div>
 </div>
 
@@ -1331,6 +1606,9 @@ let searchQuery = '';
 let watchlist = new Set(JSON.parse(localStorage.getItem('watchlist') || '[]'));
 let authToken = localStorage.getItem('agy_token') || null;
 let authUsername = localStorage.getItem('agy_username') || null;
+let authUser = JSON.parse(localStorage.getItem('agy_user') || 'null');
+let myOrders = [];
+let myNotifications = [];
 let currentDetailId = null;
 let detailCountdownInterval = null;
 let cardCountdownIntervals = {};
@@ -1357,11 +1635,64 @@ function applyAuthState() {
     document.getElementById('auth-signed-in').style.display = '';
     document.getElementById('header-username').textContent = authUsername;
     document.getElementById('util-username').textContent = authUsername;
+    const roleEl = document.getElementById('header-role');
+    if (roleEl) roleEl.textContent = (authUser && authUser.role) || 'BOTH';
+    const noteEl = document.getElementById('sell-role-note');
+    const submitBtn = document.getElementById('btn-list-submit');
+    if (authUser && authUser.role === 'BUYER') {
+      if (noteEl) noteEl.innerHTML = '<strong style="color:#b91c1c;">Buyer-only account:</strong> listing is restricted. Register a Seller or Both account to post auctions.';
+      if (submitBtn) submitBtn.disabled = true;
+    } else {
+      if (noteEl) noteEl.textContent = 'Platform collects payment from the winning buyer, picks up from seller, verifies item at our hub, then releases payout.';
+      if (submitBtn) submitBtn.disabled = false;
+    }
+    refreshUserHub();
   } else {
     document.getElementById('auth-signed-out').style.display = '';
     document.getElementById('auth-signed-in').style.display = 'none';
     document.getElementById('util-username').textContent = 'Sign in or register';
+    document.getElementById('notif-badge').style.display = 'none';
+    document.getElementById('orders-badge').style.display = 'none';
   }
+}
+
+async function refreshUserHub() {
+  if (!authToken) return;
+  const headers = { 'Authorization': `Bearer ${authToken}` };
+  try {
+    const meRes = await fetch('/api/auth/me', { headers });
+    if (meRes.ok) {
+      const me = await meRes.json();
+      authUser = me;
+      localStorage.setItem('agy_user', JSON.stringify(me));
+      document.getElementById('header-role').textContent = me.role || 'BOTH';
+      document.getElementById('header-balance').textContent = `₹${fmtNum(me.available_balance)}`;
+      document.getElementById('wallet-bal-text').textContent = `₹${fmtNum(me.total_balance)}`;
+      document.getElementById('wallet-sub-text').textContent = `Available: ₹${fmtNum(me.available_balance)} · Locked Collateral: ₹${fmtNum(me.locked_collateral)} · Role: ${me.role} · KYC: ${me.id_doc_masked || me.kyc_status}`;
+    }
+    const [oRes, nRes] = await Promise.all([
+      fetch('/api/orders/my-orders', { headers }),
+      fetch('/api/notifications', { headers }),
+    ]);
+    if (oRes.ok) {
+      myOrders = await oRes.json();
+      const ob = document.getElementById('orders-badge');
+      ob.textContent = myOrders.length;
+      ob.style.display = myOrders.length > 0 ? 'inline-block' : 'none';
+    }
+    if (nRes.ok) {
+      myNotifications = await nRes.json();
+      const unread = myNotifications.filter(n => !n.is_read).length;
+      const nb = document.getElementById('notif-badge');
+      nb.textContent = unread;
+      nb.style.display = unread > 0 ? 'inline-block' : 'none';
+    }
+  } catch(_) {}
+}
+
+function toggleScheduleInput() {
+  const mode = document.getElementById('sell-schedule-mode').value;
+  document.getElementById('sell-start-time-wrap').style.display = mode === 'scheduled' ? '' : 'none';
 }
 
 function openAuth() { document.getElementById('auth-overlay').classList.add('open'); }
@@ -1395,12 +1726,14 @@ async function doLogin(e) {
     const data = await res.json();
     if (!res.ok) { errEl.textContent = data.detail || 'Login failed'; errEl.classList.add('visible'); return; }
     authToken = data.access_token;
-    authUsername = username;
+    authUsername = data.username;
+    authUser = data;
     localStorage.setItem('agy_token', authToken);
     localStorage.setItem('agy_username', authUsername);
+    localStorage.setItem('agy_user', JSON.stringify(data));
     applyAuthState();
     closeAuth();
-    showToast(`Welcome back, ${username}!`, 'success');
+    showToast(`Welcome back, ${data.username} (${data.role})!`, 'success');
   } catch(err) {
     errEl.textContent = 'Connection error. Is the backend running?';
     errEl.classList.add('visible');
@@ -1409,21 +1742,41 @@ async function doLogin(e) {
 
 async function doRegister(e) {
   e.preventDefault();
-  const username = document.getElementById('reg-username').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const password = document.getElementById('reg-password').value;
+  const payload = {
+    role: document.getElementById('reg-role').value,
+    full_name: document.getElementById('reg-fullname').value.trim(),
+    username: document.getElementById('reg-username').value.trim(),
+    phone: document.getElementById('reg-phone').value.trim(),
+    email: document.getElementById('reg-email').value.trim(),
+    city: document.getElementById('reg-city').value.trim(),
+    address: document.getElementById('reg-address').value.trim(),
+    id_last4: document.getElementById('reg-idlast4').value.trim() || null,
+    password: document.getElementById('reg-password').value,
+  };
   const errEl = document.getElementById('register-error');
   errEl.classList.remove('visible');
   try {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, email, password })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
-    if (!res.ok) { errEl.textContent = data.detail || 'Registration failed'; errEl.classList.add('visible'); return; }
-    showToast('Account created! Please sign in.', 'success');
-    switchAuthTab('login', document.querySelectorAll('.auth-tab')[0]);
+    if (!res.ok) {
+      const msg = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : (data.detail || 'Registration failed');
+      errEl.textContent = msg;
+      errEl.classList.add('visible');
+      return;
+    }
+    authToken = data.access_token;
+    authUsername = data.username;
+    authUser = data;
+    localStorage.setItem('agy_token', authToken);
+    localStorage.setItem('agy_username', authUsername);
+    localStorage.setItem('agy_user', JSON.stringify(data));
+    applyAuthState();
+    closeAuth();
+    showToast(`Registered as ${data.role}! Welcome, ${data.full_name}.`, 'success');
   } catch(err) {
     errEl.textContent = 'Connection error.';
     errEl.classList.add('visible');
@@ -1431,9 +1784,11 @@ async function doRegister(e) {
 }
 
 function handleSignOut() {
-  authToken = null; authUsername = null;
+  authToken = null; authUsername = null; authUser = null;
+  myOrders = []; myNotifications = [];
   localStorage.removeItem('agy_token');
   localStorage.removeItem('agy_username');
+  localStorage.removeItem('agy_user');
   applyAuthState();
   showToast('Signed out.', 'info');
 }
@@ -1525,9 +1880,13 @@ function applyFiltersAndSort() {
 
   // Filter chip
   if (currentFilter === 'active') {
-    items = items.filter(a => (a.status || '').toLowerCase() === 'active' && a.remaining_seconds > 0);
+    items = items.filter(a => (a.status || '').toUpperCase() === 'ACTIVE' && a.remaining_seconds > 0);
+  } else if (currentFilter === 'scheduled') {
+    items = items.filter(a => ['SCHEDULED', 'UPCOMING'].includes((a.status || '').toUpperCase()));
   } else if (currentFilter === 'ending') {
-    items = items.filter(a => a.remaining_seconds > 0 && a.remaining_seconds < 7200);
+    items = items.filter(a => (a.status || '').toUpperCase() === 'ACTIVE' && a.remaining_seconds > 0 && a.remaining_seconds < 7200);
+  } else if (currentFilter === 'ended') {
+    items = items.filter(a => ['ENDED', 'SETTLED'].includes((a.status || '').toUpperCase()));
   }
 
   // Sort
@@ -1605,34 +1964,45 @@ function buildCard(a) {
   card.className = 'auction-card';
   card.dataset.id = a.id;
 
-  const condition = CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
+  const condition = a.item_condition || CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
   const views = VIEWS[Math.abs(hashStr(a.id + 'v')) % VIEWS.length];
   const watching = Math.floor(views / 3);
-  const isFastEnding = a.remaining_seconds > 0 && a.remaining_seconds < 7200;
+  const st = (a.status || 'ACTIVE').toUpperCase();
+  const isScheduled = st === 'SCHEDULED' || st === 'UPCOMING';
+  const isEnded = st === 'ENDED' || st === 'SETTLED';
+  const isFastEnding = st === 'ACTIVE' && a.remaining_seconds > 0 && a.remaining_seconds < 7200;
   const fallbackImg = getCategoryFallbackImg(a.category, a.title);
   const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos') && !a.image_url.includes('1522335789203-aabd1fc54bc9')) ? a.image_url : fallbackImg;
   const price = a.current_price || a.starting_price || 0;
   const isWatched = watchlist.has(String(a.id));
+  const statusTag = isScheduled
+    ? `<div class="card-status-tag scheduled">SCHEDULED</div>`
+    : isEnded
+    ? `<div class="card-status-tag ${st.toLowerCase()}">${st}</div>`
+    : (isFastEnding ? '<div class="card-fast-ending">FAST ENDING</div>' : '');
+  const timerLabel = isScheduled
+    ? `Starts in ${formatTimer(a.starts_in_seconds)}`
+    : isEnded ? st : formatTimer(a.remaining_seconds);
 
   card.innerHTML = `
     <div class="card-img-wrap">
       <img src="${imgSrc}" alt="${esc(a.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
-      <div class="card-condition">${condition}</div>
-      ${isFastEnding ? '<div class="card-fast-ending">FAST ENDING</div>' : ''}
+      <div class="card-condition">${esc(condition)}</div>
+      ${statusTag}
       <button class="card-watchlist ${isWatched ? 'active' : ''}" data-id="${a.id}" onclick="toggleWatchlist(event, '${a.id}', this)" title="${isWatched ? 'Remove from watchlist' : 'Add to watchlist'}">
         ${isWatched ? '❤️' : '🤍'}
       </button>
-      <div class="card-bid-overlay" onclick="openDetail('${a.id}')">Place Bid →</div>
+      <div class="card-bid-overlay" onclick="openDetail('${a.id}')">${isScheduled ? 'View Schedule →' : isEnded ? 'View Result →' : 'Place Bid →'}</div>
     </div>
     <div class="card-body">
       <div class="card-title">${esc(a.title)}</div>
-      <div class="card-price-label">Current bid</div>
+      <div class="card-price-label">${isScheduled ? 'Starting bid' : isEnded ? 'Final bid' : 'Current bid'}</div>
       <div class="card-price">₹${fmtNum(price)}</div>
       <div class="card-meta">
         <span class="card-bids">${a.bid_count || 0} bids</span>
-        <span class="card-timer" id="timer-${a.id}">${formatTimer(a.remaining_seconds)}</span>
+        <span class="card-timer" id="timer-${a.id}">${timerLabel}</span>
       </div>
-      <div class="card-watching">${watching} watching</div>
+      <div class="card-watching">${a.seller_name ? 'Seller: ' + esc(a.seller_name) : `${watching} watching`}</div>
     </div>`;
 
   card.addEventListener('click', (e) => {
@@ -1641,7 +2011,17 @@ function buildCard(a) {
   });
 
   // Per-card countdown
-  if (a.remaining_seconds > 0) {
+  if (isScheduled && a.starts_in_seconds > 0) {
+    let rem = a.starts_in_seconds;
+    const tid = setInterval(() => {
+      rem -= 1;
+      const el = document.getElementById(`timer-${a.id}`);
+      if (!el) { clearInterval(tid); return; }
+      el.textContent = rem > 0 ? `Starts in ${formatTimer(rem)}` : 'Opening Live…';
+      if (rem <= 0) { clearInterval(tid); loadAuctions(); }
+    }, 1000);
+    cardCountdownIntervals[a.id] = tid;
+  } else if (st === 'ACTIVE' && a.remaining_seconds > 0) {
     let rem = a.remaining_seconds;
     const tid = setInterval(() => {
       rem -= 1;
@@ -1704,9 +2084,14 @@ function openDetail(id) {
   const price = a.current_price || a.starting_price || 0;
   const fallbackImg = getCategoryFallbackImg(a.category, a.title);
   const imgSrc = (a.image_url && !a.image_url.includes('picsum.photos') && !a.image_url.includes('1522335789203-aabd1fc54bc9')) ? a.image_url : fallbackImg;
-  const condition = CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
+  const condition = a.item_condition || CONDITIONS[Math.abs(hashStr(a.id)) % CONDITIONS.length];
   const views = VIEWS[Math.abs(hashStr(a.id + 'v')) % VIEWS.length];
   const watching = Math.floor(views / 3);
+  const st = (a.status || 'ACTIVE').toUpperCase();
+  const isScheduled = st === 'SCHEDULED' || st === 'UPCOMING';
+  const isEnded = st === 'ENDED' || st === 'SETTLED';
+  const specs = a.item_specs || {};
+  const specsStr = [specs.brand, specs.storage, specs.imei_last4 ? `IMEI ****${specs.imei_last4}` : null].filter(Boolean).join(' · ') || 'Standard Verified';
 
   document.getElementById('detail-main-img').src = imgSrc;
   document.getElementById('detail-main-img').alt = a.title;
@@ -1717,16 +2102,56 @@ function openDetail(id) {
   document.getElementById('detail-bid-count').textContent = `${a.bid_count || 0} bids`;
   document.getElementById('spec-condition').textContent = condition;
   document.getElementById('spec-category').textContent = a.category || '—';
+  document.getElementById('spec-specs').textContent = specsStr;
   document.getElementById('spec-id').textContent = a.id;
-  document.getElementById('spec-status').textContent = (a.status || '—').toUpperCase();
-  document.getElementById('detail-social').textContent = `👁 ${watching} people are watching this`;
+  document.getElementById('spec-status').textContent = st;
+  document.getElementById('spec-room-clients').textContent = `${a.active_room_clients || 0} active WS`;
+  document.getElementById('detail-social').textContent = isScheduled && a.start_time
+    ? `Scheduled Start: ${new Date(a.start_time).toLocaleString('en-IN')}`
+    : `Highest bidder: ${a.highest_bidder_name || 'No bids yet'}`;
 
-  // Seller
-  const sellerName = a.highest_bidder_name || 'AuctionHouse';
+  // Seller (true seller_name, never highest_bidder_name!)
+  const sellerName = a.seller_name || 'Verified Platform Seller';
   const sellerInitial = sellerName.charAt(0).toUpperCase();
   document.getElementById('detail-avatar').textContent = sellerInitial;
   document.getElementById('detail-seller-name').textContent = sellerName;
-  document.getElementById('detail-seller-rating').textContent = `(${Math.floor(Math.random()*500)+50} feedback)`;
+  document.getElementById('detail-seller-rating').textContent = `(Verified KYC Seller · Escrow Mandatory)`;
+
+  // Owner / Admin / Escrow Order controls
+  const ownerBox = document.getElementById('detail-owner-actions');
+  ownerBox.innerHTML = '';
+  const isOwnerOrAdmin = authUser && (
+    (a.seller_id && (authUser.user_id === a.seller_id || authUser.id === a.seller_id)) ||
+    authUser.tier === 'DIAMOND' || authUser.is_admin
+  );
+  if (isOwnerOrAdmin && isScheduled) {
+    ownerBox.innerHTML += `<button type="button" class="btn-sm btn-green-sm" onclick="triggerGoLive('${a.id}')">▶ Go Live Now</button>`;
+  }
+  if (isOwnerOrAdmin && st === 'ACTIVE') {
+    ownerBox.innerHTML += `<button type="button" class="btn-sm btn-amber-sm" onclick="triggerCloseAuction('${a.id}')">⏹ Close Auction &amp; Contact Winner</button>`;
+  }
+  if (a.order_id) {
+    ownerBox.innerHTML += `<button type="button" class="btn-sm btn-primary-sm" onclick="closeDetail();openOrdersModal();">🛡 View Escrow Order (${a.order_status})</button>`;
+  }
+
+  // Bid button guard
+  const bidBtn = document.getElementById('btn-detail-place-bid');
+  if (isScheduled) {
+    bidBtn.disabled = true; bidBtn.textContent = 'Scheduled — Bidding Opens at Start Time';
+    bidBtn.style.opacity = '0.55';
+  } else if (isEnded) {
+    bidBtn.disabled = true; bidBtn.textContent = `Auction ${st}`;
+    bidBtn.style.opacity = '0.55';
+  } else if (authUser && a.seller_id && (authUser.user_id === a.seller_id || authUser.id === a.seller_id)) {
+    bidBtn.disabled = true; bidBtn.textContent = 'Your Listing (Anti-Shill Blocked)';
+    bidBtn.style.opacity = '0.55';
+  } else if (authUser && authUser.role === 'SELLER') {
+    bidBtn.disabled = true; bidBtn.textContent = 'Seller-Only Account Cannot Bid';
+    bidBtn.style.opacity = '0.55';
+  } else {
+    bidBtn.disabled = false; bidBtn.textContent = 'Place Bid →';
+    bidBtn.style.opacity = '1';
+  }
 
   // Thumbnails
   const thumbRow = document.getElementById('thumb-row');
@@ -1745,12 +2170,22 @@ function openDetail(id) {
 
   // Countdown
   if (detailCountdownInterval) clearInterval(detailCountdownInterval);
-  let rem = a.remaining_seconds || 0;
+  const cdLabel = document.getElementById('detail-countdown-label');
+  let rem = isScheduled ? (a.starts_in_seconds || 0) : (a.remaining_seconds || 0);
   const updateDetailCountdown = () => {
     const el = document.getElementById('detail-countdown');
     if (!el) return;
-    el.textContent = rem > 0 ? `${formatTimerLong(rem)}` : 'Ended';
-    el.className = 'countdown-val' + (rem < 3600 ? ' urgent' : '');
+    if (isScheduled) {
+      cdLabel.textContent = 'Starts in';
+      el.textContent = rem > 0 ? formatTimer(rem) : 'Opening Live';
+    } else if (isEnded) {
+      cdLabel.textContent = 'Status';
+      el.textContent = st;
+    } else {
+      cdLabel.textContent = 'Ends in';
+      el.textContent = rem > 0 ? `${formatTimerLong(rem)}` : 'Ended';
+    }
+    el.className = 'countdown-val' + (!isScheduled && !isEnded && rem < 3600 ? ' urgent' : '');
     rem -= 1;
   };
   updateDetailCountdown();
@@ -1864,15 +2299,27 @@ function openSellTab() {
 
 async function listItem(e) {
   e.preventDefault();
-  if (!authToken) { openAuth(); showToast('Sign in to list an item', 'info'); return; }
+  if (!authToken) { openAuth(); showToast('Sign in as a Seller or Both to list an item', 'info'); return; }
   const title = document.getElementById('sell-title').value.trim();
   const description = document.getElementById('sell-desc').value.trim();
   const category = document.getElementById('sell-cat').value;
+  const item_condition = document.getElementById('sell-condition').value;
+  const brand = document.getElementById('sell-brand').value.trim();
+  const storage = document.getElementById('sell-storage').value.trim();
+  const imei_last4 = document.getElementById('sell-imei').value.trim();
   const starting_price = parseFloat(document.getElementById('sell-start').value);
-  const reserve_price = parseFloat(document.getElementById('sell-reserve').value) || starting_price * 1.5;
-  const duration_days = parseInt(document.getElementById('sell-duration').value);
-  const image_url = document.getElementById('sell-image').value.trim() || null;
-  const end_time = new Date(Date.now() + duration_days * 86400000).toISOString();
+  const reserve_price = parseFloat(document.getElementById('sell-reserve').value) || starting_price;
+  const min_increment = parseFloat(document.getElementById('sell-increment').value) || 1000;
+  const duration_minutes = parseInt(document.getElementById('sell-duration').value) || 60;
+  const schedMode = document.getElementById('sell-schedule-mode').value;
+  const startRaw = document.getElementById('sell-start-time').value;
+  const start_time = (schedMode === 'scheduled' && startRaw) ? new Date(startRaw).toISOString() : null;
+  const image_url = document.getElementById('sell-image').value.trim() || (title.toLowerCase().includes('iphone') ? '/photos/iphone16.svg' : title.toLowerCase().includes('galaxy') || title.toLowerCase().includes('samsung') ? '/photos/s25ultra.svg' : null);
+
+  const item_specs = {};
+  if (brand) item_specs.brand = brand;
+  if (storage) item_specs.storage = storage;
+  if (imei_last4) item_specs.imei_last4 = imei_last4;
 
   try {
     const res = await fetch('/api/auctions', {
@@ -1881,17 +2328,201 @@ async function listItem(e) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${authToken}`
       },
-      body: JSON.stringify({ title, description, category, starting_price, reserve_price, end_time, image_url })
+      body: JSON.stringify({
+        title, description, category, item_condition, item_specs,
+        starting_price, reserve_price, min_increment,
+        min_escrow_required: Math.min(5000, Math.round(starting_price * 0.1)),
+        duration_minutes, start_time, image_url
+      })
     });
     const data = await res.json();
     if (!res.ok) { showToast(data.detail || 'Failed to list item', 'error'); return; }
-    showToast('Item listed successfully! 🎉', 'success');
+    showToast(data.status === 'SCHEDULED' ? 'Auction scheduled! Buyers can queue up.' : 'Item is LIVE for bidding! 🎉', 'success');
     e.target.reset();
-    // Reload auctions to show new item
-    setTimeout(loadAuctions, 500);
+    toggleScheduleInput();
+    await loadAuctions();
   } catch(err) {
     showToast('Connection error listing item', 'error');
   }
+}
+
+async function triggerGoLive(auctionId) {
+  const res = await fetch(`/api/auctions/${auctionId}/go-live`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${authToken}` }
+  });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || 'Could not start auction', 'error'); return; }
+  showToast('Auction is now LIVE! Buyers can bid.', 'success');
+  closeDetail();
+  await loadAuctions();
+}
+
+async function triggerCloseAuction(auctionId) {
+  const res = await fetch(`/api/auctions/${auctionId}/close`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${authToken}` }
+  });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || 'Could not close auction', 'error'); return; }
+  if (data.winner_name) {
+    showToast(`Closed! Winner ${data.winner_name} notified & escrow order created.`, 'success');
+  } else {
+    showToast('Auction closed with no bids.', 'info');
+  }
+  closeDetail();
+  await loadAuctions();
+  await refreshUserHub();
+  if (data.order_id) openOrdersModal();
+}
+
+// ─────────────────────────────────────────────
+//  ORDERS, PLATFORM ESCROW & NOTIFICATIONS
+// ─────────────────────────────────────────────
+async function openOrdersModal() {
+  if (!authToken) { openAuth(); showToast('Sign in to view escrow orders', 'info'); return; }
+  document.getElementById('orders-overlay').classList.add('open');
+  await refreshUserHub();
+  renderOrders();
+}
+function closeOrdersModal() { document.getElementById('orders-overlay').classList.remove('open'); }
+
+async function openNotificationsModal() {
+  if (!authToken) { openAuth(); showToast('Sign in to view notifications', 'info'); return; }
+  document.getElementById('notif-overlay').classList.add('open');
+  await refreshUserHub();
+  renderNotifications();
+}
+function closeNotificationsModal() { document.getElementById('notif-overlay').classList.remove('open'); }
+
+async function topUpDemoWallet() {
+  const res = await fetch('/api/escrow/deposit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+    body: JSON.stringify({ amount: 100000 })
+  });
+  if (res.ok) {
+    showToast('Added ₹1,00,000 demo escrow credit.', 'success');
+    await refreshUserHub();
+  }
+}
+
+async function orderAction(orderId, path, bodyObj) {
+  const res = await fetch(`/api/orders/${orderId}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+    body: bodyObj ? JSON.stringify(bodyObj) : '{}'
+  });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || 'Action failed', 'error'); return; }
+  showToast(`Order updated → ${data.status}`, 'success');
+  await refreshUserHub();
+  renderOrders();
+  await loadAuctions();
+}
+
+function renderOrders() {
+  const box = document.getElementById('orders-list');
+  if (!myOrders.length) {
+    box.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px;">No escrow orders yet. Win or close an auction with bids to see the full 6-step fraud-free fulfillment workflow.</div>';
+    return;
+  }
+  const uid = authUser ? (authUser.user_id || authUser.id) : '';
+  const stages = [
+    ['AWAITING_BUYER_PAYMENT', '1. Winner Contacted'],
+    ['ESCROW_PAID_AWAITING_PICKUP', '2. Escrow Paid'],
+    ['IN_TRANSIT_TO_HUB', '3. Pickup Transit'],
+    ['HUB_RECEIVED', '4. Hub Received'],
+    ['INSPECTED_VERIFIED', '5. Verified'],
+    ['DISPATCHED_TO_BUYER', '6. Shipped / Done'],
+  ];
+  const rank = {
+    AWAITING_BUYER_PAYMENT: 0, ESCROW_PAID_AWAITING_PICKUP: 1, IN_TRANSIT_TO_HUB: 2,
+    HUB_RECEIVED: 3, INSPECTED_VERIFIED: 4, DISPATCHED_TO_BUYER: 5,
+    DELIVERED_COMPLETED: 6, INSPECTION_FAILED_REFUNDED: -1,
+  };
+  box.innerHTML = myOrders.map(o => {
+    const r = rank[o.status] ?? 0;
+    const isBuyer = uid === o.winner_id;
+    const isSeller = o.seller_id && uid === o.seller_id;
+    const actions = [];
+    if (o.status === 'AWAITING_BUYER_PAYMENT' && isBuyer) {
+      actions.push(`<button class="btn-sm btn-primary-sm" onclick="orderAction('${o.id}','pay')">Pay Platform Escrow (₹${fmtNum(o.total_buyer_payable)})</button>`);
+    }
+    if (o.status === 'ESCROW_PAID_AWAITING_PICKUP') {
+      actions.push(`<button class="btn-sm btn-amber-sm" onclick="orderAction('${o.id}','seller-dispatch',{carrier:'Insured Hub Express',note:'Sealed box handed to courier'})">${isSeller ? '' : '[Demo Seller] '}Hand Over to Pickup Courier</button>`);
+    }
+    if (o.status === 'IN_TRANSIT_TO_HUB') {
+      actions.push(`<button class="btn-sm btn-outline-sm" onclick="orderAction('${o.id}','hub-receive')">[Demo Hub] Mark Package Received</button>`);
+    }
+    if (o.status === 'HUB_RECEIVED') {
+      actions.push(`<button class="btn-sm btn-green-sm" onclick="orderAction('${o.id}','hub-inspect',{passed:true,imei_last4:'7842',notes:'Seal, body & IMEI verified genuine'})">[Demo Hub] Pass Inspection</button>`);
+      actions.push(`<button class="btn-sm btn-red-sm" onclick="orderAction('${o.id}','hub-inspect',{passed:false,imei_last4:'0000',notes:'Mismatch detected — auto-refunding buyer'})">[Demo Hub] Fail &amp; Refund 100%</button>`);
+    }
+    if (o.status === 'INSPECTED_VERIFIED') {
+      actions.push(`<button class="btn-sm btn-primary-sm" onclick="orderAction('${o.id}','hub-dispatch')">[Demo Hub] Ship Verified Item to Buyer</button>`);
+    }
+    if (o.status === 'DISPATCHED_TO_BUYER' && isBuyer) {
+      actions.push(`<button class="btn-sm btn-green-sm" onclick="orderAction('${o.id}','confirm-delivery')">Confirm Delivery &amp; Release ₹${fmtNum(o.net_seller_payout)} to Seller</button>`);
+    }
+    const stepperHtml = stages.map((st, idx) => {
+      const cls = o.status === 'INSPECTION_FAILED_REFUNDED' && idx === 4 ? 'fail' : (r > idx ? 'done' : (r === idx ? 'done' : ''));
+      return `<div class="step-box ${cls}">${st[1]}</div>`;
+    }).join('');
+    return `
+      <div class="order-card">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${esc(o.auction_title)}</strong>
+            <div style="font-size:11.5px;color:#64748b;">Winner: <b>${esc(o.winner_name)}</b> · Seller: <b>${esc(o.seller_name || 'Platform')}</b></div>
+          </div>
+          <span class="status-pill ${o.status==='DELIVERED_COMPLETED'?'settled':o.status==='INSPECTION_FAILED_REFUNDED'?'ended':'active'}">${esc(o.status)}</span>
+        </div>
+        <div class="stepper">${stepperHtml}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px;">
+          <span>Bid: <b>₹${fmtNum(o.winning_bid)}</b></span>
+          <span>Platform Fee: <b>₹${fmtNum(o.platform_fee)}</b></span>
+          <span>Insured Shipping: <b>₹${fmtNum(o.shipping_fee)}</b></span>
+          <span>Buyer Pays: <b>₹${fmtNum(o.total_buyer_payable)}</b></span>
+          <span>Seller Payout: <b style="color:#15803d;">₹${fmtNum(o.net_seller_payout)}</b></span>
+        </div>
+        <div style="font-size:11px;font-family:monospace;color:#475569;margin-bottom:10px;">
+          ${o.payment_ref ? `Escrow: ${esc(o.payment_ref)} · ` : ''}
+          ${o.pickup_tracking_ref ? `Pickup: ${esc(o.pickup_tracking_ref)} · ` : ''}
+          ${o.outbound_tracking_ref ? `Outbound: ${esc(o.outbound_tracking_ref)} · ` : ''}
+          ${o.payout_ref ? `Payout: ${esc(o.payout_ref)} · ` : ''}
+          ${o.refund_ref ? `Refund: ${esc(o.refund_ref)}` : ''}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">${actions.join('') || '<span style="font-size:11.5px;color:#64748b;">No action pending for your role at this step.</span>'}</div>
+        <div class="audit-list">
+          <strong>Audit Trail:</strong>
+          ${(o.events || []).map(ev => `<div>• [${esc(ev.actor_role)}/${esc(ev.actor_name || 'system')}] <b>${esc(ev.to_status)}</b> — ${esc(ev.note)}</div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function renderNotifications() {
+  const box = document.getElementById('notifications-list');
+  if (!myNotifications.length) {
+    box.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">No notifications yet.</div>';
+    return;
+  }
+  box.innerHTML = myNotifications.map(n => `
+    <div style="padding:12px;border:1px solid ${n.is_read?'#e2e8f0':'#93c5fd'};background:${n.is_read?'#fff':'#eff6ff'};border-radius:8px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <strong style="font-size:13px;">${esc(n.title)}</strong>
+        ${n.is_read ? '' : `<button class="btn-sm btn-outline-sm" onclick="markNotifRead('${n.id}')">Mark Read</button>`}
+      </div>
+      <div style="font-size:12px;color:#334155;margin-top:4px;">${esc(n.body)}</div>
+      <div style="font-size:10.5px;color:#64748b;margin-top:4px;">${esc(n.event_type)}</div>
+    </div>`).join('');
+}
+
+async function markNotifRead(id) {
+  await fetch(`/api/notifications/${id}/read`, { method: 'POST', headers: { 'Authorization': `Bearer ${authToken}` } });
+  await refreshUserHub();
+  renderNotifications();
 }
 
 // ─────────────────────────────────────────────

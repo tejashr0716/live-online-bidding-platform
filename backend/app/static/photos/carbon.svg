@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bgc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bgc)"/>
+  <circle cx="520" cy="100" r="140" fill="#a7f3d0" fill-opacity="0.16"/>
+  <path d="M320 110 C220 175 215 280 320 330 C425 280 420 175 320 110 Z" fill="#ecfdf5" fill-opacity="0.22" stroke="#ecfdf5" stroke-width="5"/>
+  <path d="M320 155 V325 M320 225 L268 190 M320 260 L372 225" stroke="#ecfdf5" stroke-width="5" stroke-linecap="round"/>
+  <text x="320" y="395" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" letter-spacing="4" fill="#d1fae5" font-weight="700">VERIFIED CARBON CREDITS</text>
+  <text x="320" y="428" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" fill="#ffffff" font-weight="700">50,000 VCS-2026 Offset Units</text>
+</svg>

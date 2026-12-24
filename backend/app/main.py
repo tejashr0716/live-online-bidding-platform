@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import settings
@@ -22,10 +23,12 @@ from app.routers import (
     integrations_router,
     ai_agent_router,
     optimization_router,
+    orders_router,
 )
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 templates_dir = os.path.join(current_dir, "templates")
+static_photos_dir = os.path.join(current_dir, "static", "photos")
 templates = Jinja2Templates(directory=templates_dir)
 
 @asynccontextmanager
@@ -80,6 +83,10 @@ app.include_router(ws_router)
 app.include_router(integrations_router)
 app.include_router(ai_agent_router)
 app.include_router(optimization_router)
+app.include_router(orders_router)
+
+if os.path.isdir(static_photos_dir):
+    app.mount("/photos", StaticFiles(directory=static_photos_dir), name="photos")
 
 @app.get("/health")
 async def health_check():

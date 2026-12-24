@@ -1,9 +1,11 @@
+import uuid
 from typing import Dict, Any
 from fastapi import APIRouter, HTTPException, Depends
 from app.schemas.bid import BidRequest, BidResponse
 from app.services.lua_engine import lua_engine
 from app.services.database import db_service
 from app.services.auth_security import get_current_authenticated_user
+from app.services.settlement_service import sync_auction_lifecycle
 
 router = APIRouter(prefix="/api/auctions", tags=["Bids"])
 
@@ -20,8 +22,31 @@ async def place_bid(
     authenticated_bidder_id = current_user["user_id"]
     authenticated_bidder_name = current_user["username"]
 
-    # Get minimum required escrow collateral for this auction
-    auction = await db_service.fetchrow("SELECT min_escrow_required FROM auctions WHERE id = $1", auction_id)
+    # Enforce role check, anti-shill seller guard, and scheduled start-time activation
+    auction = await db_service.fetchrow("SELECT * FROM auctions WHERE id = $1", auction_id)
+    if auction:
+        auction = await sync_auction_lifecycle(dict(auction))
+        if auction.get("seller_id") and str(auction["seller_id"]) == authenticated_bidder_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Anti-shill protection: Sellers cannot bid on their own listing."
+            )
+        if auction.get("status") in ("SCHEDULED", "UPCOMING"):
+            raise HTTPException(
+                status_code=409,
+                detail=f"Auction has not started yet. Scheduled to go live at {auction['start_time'].isoformat()}."
+            )
+
+    try:
+        bidder_row = await db_service.fetchrow("SELECT role FROM users WHERE id = $1", uuid.UUID(authenticated_bidder_id))
+        if bidder_row and bidder_row.get("role") == "SELLER":
+            raise HTTPException(
+                status_code=403,
+                detail="Seller-only accounts cannot place bids. Please register as Buyer or Both."
+            )
+    except ValueError:
+        pass
+
     required_escrow = float(auction["min_escrow_required"]) if auction else 5000.0
 
     # Execute atomic bid via Lua Script in Redis with verified credentials

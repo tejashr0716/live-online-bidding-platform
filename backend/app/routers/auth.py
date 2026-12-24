@@ -7,11 +7,12 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from urllib.parse import parse_qs
 from app.config import settings
-from app.schemas.auth import UserLogin, TokenResponse, UserProfile, GatePassRequest, GatePassResponse
+from app.schemas.auth import UserRegister, UserLogin, TokenResponse, UserProfile, GatePassRequest, GatePassResponse
 from app.services.database import db_service
 from app.services.redis_client import redis_service
 from app.services.auth_security import (
     create_access_token,
+    hash_password,
     verify_password,
     get_current_authenticated_user,
     require_scopes,
@@ -26,11 +27,86 @@ def create_gate_token(user_id: str, auction_id: str, timestamp_ms: int) -> str:
     message = f"{user_id}:{auction_id}:{timestamp_ms}".encode("utf-8")
     return hmac.new(settings.SECRET_KEY.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
+@router.post("/register", response_model=TokenResponse, status_code=201)
+async def register(payload: UserRegister):
+    """
+    Full role-based registration (BUYER, SELLER, or BOTH) with masked KYC ID placeholder
+    and initial demo escrow wallet setup (clearly labeled as test-mode wallet balance).
+    """
+    username = payload.username.strip()
+    email = payload.email.strip().lower()
+    existing = await db_service.fetchrow(
+        "SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = $2",
+        username, email,
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="Username or email is already registered")
+
+    hashed_pw = hash_password(payload.password)
+    id_doc_masked = f"XXXX-XXXX-{payload.id_last4}" if payload.id_last4 else None
+    kyc_status = "VERIFIED" if payload.id_last4 else "PENDING"
+    initial_balance = float(payload.initial_escrow_deposit) if payload.role in ("BUYER", "BOTH") else 0.0
+
+    async with db_service.pool.acquire() as conn:
+        async with conn.transaction():
+            user = await conn.fetchrow(
+                """INSERT INTO users (
+                       username, email, hashed_password, full_name, role,
+                       phone, address, city, id_doc_masked, kyc_status, tier
+                   ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'GOLD')
+                   RETURNING id, username, email, full_name, role, phone, city, id_doc_masked, kyc_status, tier""",
+                username, email, hashed_pw, payload.full_name.strip(), payload.role,
+                payload.phone.strip(), (payload.address or "").strip(), (payload.city or "").strip(),
+                id_doc_masked, kyc_status,
+            )
+            escrow = await conn.fetchrow(
+                """INSERT INTO escrow_accounts (user_id, total_balance, locked_collateral, currency)
+                   VALUES ($1, $2, 0.00, 'INR')
+                   RETURNING id, total_balance""",
+                user["id"], initial_balance,
+            )
+            if initial_balance > 0:
+                await conn.execute(
+                    """INSERT INTO escrow_transactions (escrow_id, transaction_type, amount, idempotency_key)
+                       VALUES ($1, 'DEPOSIT', $2, $3)""",
+                    escrow["id"], initial_balance, f"REG-{uuid.uuid4().hex[:12].upper()}",
+                )
+
+    user_id_str = str(user["id"])
+    client = redis_service.get_client()
+    await client.hset(f"escrow:{user_id_str}", mapping={
+        "total_balance": str(initial_balance),
+        "locked_collateral": "0.0",
+        "kyc_status": user["kyc_status"],
+        "tier": user["tier"],
+    })
+
+    token = create_access_token(
+        user_id=user_id_str,
+        username=user["username"],
+        tier=user["tier"],
+    )
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        user_id=user_id_str,
+        username=user["username"],
+        full_name=user["full_name"],
+        tier=user["tier"],
+        kyc_status=user["kyc_status"],
+        role=user["role"],
+        phone=user["phone"],
+        city=user["city"],
+        id_doc_masked=user["id_doc_masked"],
+    )
+
+
 @router.post("/login", response_model=TokenResponse)
 async def login(credentials: UserLogin):
     # 1. Fetch user by username including bcrypt password hash
     user = await db_service.fetchrow(
-        "SELECT id, username, email, hashed_password, full_name, kyc_status, tier FROM users WHERE username = $1",
+        """SELECT id, username, email, hashed_password, full_name, role, phone, city, id_doc_masked, kyc_status, tier
+           FROM users WHERE username = $1""",
         credentials.username
     )
     if not user:
@@ -84,7 +160,11 @@ async def login(credentials: UserLogin):
         username=user["username"],
         full_name=user["full_name"],
         tier=user["tier"],
-        kyc_status=user["kyc_status"]
+        kyc_status=user["kyc_status"],
+        role=user["role"] or "BOTH",
+        phone=user["phone"],
+        city=user["city"],
+        id_doc_masked=user["id_doc_masked"],
     )
 
 @router.get("/me", response_model=UserProfile)
@@ -93,7 +173,8 @@ async def get_current_user_profile(
 ):
     authenticated_user_id = current_user["user_id"]
     user = await db_service.fetchrow(
-        """SELECT u.id, u.username, u.email, u.full_name, u.kyc_status, u.tier,
+        """SELECT u.id, u.username, u.email, u.full_name, u.role, u.phone, u.address, u.city,
+                  u.id_doc_masked, u.kyc_status, u.tier,
                   e.total_balance, e.locked_collateral, e.available_balance
            FROM users u
            LEFT JOIN escrow_accounts e ON u.id = e.user_id
@@ -115,6 +196,11 @@ async def get_current_user_profile(
         username=user["username"],
         email=user["email"],
         full_name=user["full_name"],
+        role=user["role"] or "BOTH",
+        phone=user["phone"],
+        address=user["address"],
+        city=user["city"],
+        id_doc_masked=user["id_doc_masked"],
         kyc_status=user["kyc_status"],
         tier=user["tier"],
         total_balance=total_bal,

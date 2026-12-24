@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="body1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg1)"/>
+  <circle cx="540" cy="90" r="120" fill="#60a5fa" fill-opacity="0.14"/>
+  <rect x="242" y="64" width="156" height="310" rx="28" fill="url(#body1)" stroke="#94a3b8" stroke-width="4"/>
+  <rect x="256" y="78" width="128" height="282" rx="20" fill="#0f172a"/>
+  <rect x="294" y="88" width="52" height="12" rx="6" fill="#020617"/>
+  <circle cx="288" cy="128" r="14" fill="#334155" stroke="#cbd5e1" stroke-width="2"/>
+  <circle cx="288" cy="164" r="14" fill="#334155" stroke="#cbd5e1" stroke-width="2"/>
+  <circle cx="322" cy="146" r="14" fill="#334155" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="420" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" letter-spacing="4" fill="#93c5fd" font-weight="700">VERIFIED ESCROW LOT</text>
+  <text x="320" y="448" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" fill="#ffffff" font-weight="700">iPhone 16 Pro Max &#183; 256GB</text>
+</svg>

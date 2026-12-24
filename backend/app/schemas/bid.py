@@ -3,8 +3,8 @@ from typing import Optional
 
 class BidRequest(BaseModel):
     auction_id: str = Field(..., json_schema_extra={"example": "auc_shelby_gt500"})
-    bidder_id: str = Field(..., json_schema_extra={"example": "a0000001-0000-0000-0000-000000000001"})
-    bidder_name: str = Field(..., json_schema_extra={"example": "apex_collector"})
+    bidder_id: Optional[str] = Field(default=None, json_schema_extra={"example": "a0000001-0000-0000-0000-000000000001"})
+    bidder_name: Optional[str] = Field(default=None, json_schema_extra={"example": "apex_collector"})
     bid_amount: float = Field(..., gt=0, json_schema_extra={"example": 147500.0})
 
 class BidResponse(BaseModel):
